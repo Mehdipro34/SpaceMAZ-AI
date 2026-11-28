@@ -212,7 +212,7 @@ export function createAnswer({model,query,records=[],memories=[],attachment="",m
  }
  if(intent==="math"){
   const expression=q.toLowerCase()
-   .replace(/\b(multiplied by|multiply by|times|multiply|помножить на|умножить на|умножить|плюс|минус|разделить на|делить на|плюс|üstəgəl|vur|böl|topla|çıx)\b/giu,match=>{
+   .replace(/(?<![\p{L}\p{N}_])(multiplied by|multiply by|times|multiply|помножить на|умножить на|умножить|плюс|минус|разделить на|делить на|üstəgəl|vur|böl|topla|çıx)(?![\p{L}\p{N}_])/giu,match=>{
     const word=match.toLowerCase();
     if(/multiplied|multiply|times|помножить|умножить|vur/.test(word))return "*";
     if(/divided|divide|разделить|делить|böl/.test(word))return "/";
