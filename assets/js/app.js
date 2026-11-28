@@ -1,0 +1,367 @@
+import { SpaceMazModel, SPACE_MAZ_MODEL_INFO, SPACE_MAZ_LANGUAGE_CODES } from "../../brain/space_maz_model.js";
+import { createAnswer } from "../../brain/response_engine.js";
+
+const $ = (selector, root=document) => root.querySelector(selector);
+const $$ = (selector, root=document) => [...root.querySelectorAll(selector)];
+const DB_NAME = "spacemaz-private-brain-v2";
+const DB_VERSION = 1;
+const LIMITS = { queryTerms: 8, resultsPerTerm: 180, maxSources: 7, importBatch: 100 };
+const LANG_NAMES = {ru:"Русский",az:"Азербайджанский",en:"Английский",tr:"Турецкий",de:"Немецкий",fr:"Французский",es:"Испанский",pt:"Португальский",it:"Итальянский",ar:"Арабский",hi:"Хинди",zh:"Китайский",ja:"Японский",ko:"Корейский",id:"Индонезийский"};
+const state = {
+ db:null, model:new SpaceMazModel(), modelReady:false, modelInfo:null,
+ language:"auto", mode:"study", theme:"dark", busy:false, forceSearch:false,
+ attached:null, sessionId:null, sessions:[], memories:[], core:[],
+ currentView:"chat", currentMessages:[], searchDepth:"quick", importedCount:0
+};
+const langText = {
+ ru:{thinking:"Думаю локально…",ready:"Локальная модель готова",search:"Ищу в интернете…",searchFail:"Интернет-поиск сейчас недоступен.",sources:"Найденные источники",empty:"Начни разговор",placeholder:"Напиши сообщение…",send:"Отправить",web:"Искать в интернете",file:"Прикрепить текст",voice:"Голосовой ввод",knowledge:"База знаний",importDone:"Файл добавлен в локальную базу",noWeb:"Свежий поиск не завершился. Я не буду придумывать актуальные сведения."},
+ az:{thinking:"Cihazda düşünürəm…",ready:"Yerli model hazırdır",search:"İnternetdə axtarıram…",searchFail:"İnternet axtarışı hazırda mümkün deyil.",sources:"Tapılmış mənbələr",empty:"Söhbətə başla",placeholder:"Mesaj yaz…",send:"Göndər",web:"İnternetdə axtar",file:"Mətn faylı əlavə et",voice:"Səsli giriş",knowledge:"Bilik bazası",importDone:"Fayl yerli bazaya əlavə edildi",noWeb:"Axtarış tamamlanmadı. Aktual məlumat uydurmayacağam."},
+ en:{thinking:"Thinking locally…",ready:"Local model ready",search:"Searching the web…",searchFail:"Web search is currently unavailable.",sources:"Search sources",empty:"Start a conversation",placeholder:"Write a message…",send:"Send",web:"Search the web",file:"Attach text",voice:"Voice input",knowledge:"Knowledge base",importDone:"File added to local knowledge",noWeb:"Fresh search did not complete. I will not invent current facts."}
+};
+function t(key){const lang=state.language==="auto"?"en":state.language;return (langText[lang]||langText.en)[key]||langText.en[key]||key}
+function toast(text){const el=$("#toast");el.textContent=text;el.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove("show"),2600)}
+function openDb(){
+ return new Promise((resolve,reject)=>{
+  const req=indexedDB.open(DB_NAME,DB_VERSION);
+  req.onupgradeneeded=()=>{
+   const db=req.result;
+   if(!db.objectStoreNames.contains("meta"))db.createObjectStore("meta",{keyPath:"key"});
+   if(!db.objectStoreNames.contains("chats"))db.createObjectStore("chats",{keyPath:"id"});
+   if(!db.objectStoreNames.contains("memories"))db.createObjectStore("memories",{keyPath:"id"});
+   if(!db.objectStoreNames.contains("knowledge"))db.createObjectStore("knowledge",{keyPath:"id"});
+   if(!db.objectStoreNames.contains("terms"))db.createObjectStore("terms",{keyPath:"key"});
+   if(!db.objectStoreNames.contains("training"))db.createObjectStore("training",{keyPath:"id"});
+  };
+  req.onsuccess=()=>resolve(req.result);
+  req.onerror=()=>reject(req.error);
+ });
+}
+function transactionDone(tx){return new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error("IndexedDB transaction aborted"))})}
+function getOne(store,key){
+ return new Promise((resolve,reject)=>{const tx=state.db.transaction(store,"readonly");const req=tx.objectStore(store).get(key);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
+}
+function getAll(store){
+ return new Promise((resolve,reject)=>{const tx=state.db.transaction(store,"readonly");const req=tx.objectStore(store).getAll();req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
+}
+async function putOne(store,value){const tx=state.db.transaction(store,"readwrite");tx.objectStore(store).put(value);await transactionDone(tx)}
+function tokenize(text){return (String(text||"").toLowerCase().match(/[\p{L}\p{N}]{2,}/gu)||[]).filter(x=>x.length>2).slice(0,250)}
+function normalizeRecord(record){
+ const id=String(record.id||record.source_id||("local-"+crypto.randomUUID()));
+ return {
+  id,title:String(record.title||record.title_ru||"Без названия"),
+  title_ru:record.title_ru||null,lang:record.lang||"und",
+  dept:record.dept||"general",subdept:record.subdept||"general",
+  type:record.type||"reference",source:record.source||"imported",
+  source_id:record.source_id||null,summary:String(record.summary||record.extract||record.text||"").slice(0,18000),
+  key_ideas:Array.isArray(record.key_ideas)?record.key_ideas:[],
+  tags:Array.isArray(record.tags)?record.tags:[],
+  source_url:record.source_url||record.url||null,
+  license:record.license||"Не указана — проверь условия источника",
+  attribution:record.attribution||record.author||"Автор или источник не указан",
+  verified:record.verified===true,
+  addedAt:new Date().toISOString()
+ };
+}
+async function indexRecords(records){
+ const tx=state.db.transaction(["knowledge","terms"],"readwrite");
+ const docs=tx.objectStore("knowledge"),terms=tx.objectStore("terms");
+ for(const raw of records){
+  const doc=normalizeRecord(raw);docs.put(doc);
+  const all=new Set([...tokenize(doc.title+" "+(doc.title_ru||"")), ...tokenize(doc.tags.join(" ")),...tokenize(doc.summary.slice(0,9000))]);
+  for(const word of all)terms.put({key:word+"|"+doc.id,word,id:doc.id});
+ }
+ await transactionDone(tx);
+ state.importedCount=await countStore("knowledge");
+}
+function countStore(store){
+ return new Promise((resolve,reject)=>{const tx=state.db.transaction(store,"readonly");const req=tx.objectStore(store).count();req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
+}
+async function searchImported(query){
+ const words=[...new Set(tokenize(query))].slice(0,LIMITS.queryTerms);
+ if(!words.length)return [];
+ const hits=new Map();
+ for(const word of words){
+  const found=await new Promise((resolve,reject)=>{
+   const tx=state.db.transaction("terms","readonly"),store=tx.objectStore("terms");
+   const range=IDBKeyRange.bound(word+"|",word+"|\uffff");
+   const req=store.getAll(range,LIMITS.resultsPerTerm);
+   req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error);
+  });
+  for(const entry of found)hits.set(entry.id,(hits.get(entry.id)||0)+1);
+ }
+ const top=[...hits.entries()].sort((a,b)=>b[1]-a[1]).slice(0,70);
+ const records=[];
+ for(const [id] of top){const record=await getOne("knowledge",id);if(record)records.push(record)}
+ return state.model.retrieve(query,records,5);
+}
+async function importJsonl(file){
+ if(!file||!file.name.toLowerCase().endsWith(".jsonl"))throw new Error("Выбери файл .jsonl, созданный сборщиком знаний.");
+ const estimate=await navigator.storage?.estimate?.();
+ const free=estimate&&estimate.quota&&estimate.usage!==undefined?estimate.quota-estimate.usage:null;
+ if(free!==null&&free<file.size*1.15)throw new Error("В браузере может не хватить места. Освободи место или импортируй меньший файл.");
+ await navigator.storage?.persist?.().catch(()=>false);
+ const reader=file.stream().getReader(),decoder=new TextDecoder();
+ let buffer="",batch=[],processed=0,errors=0,lastUi=0;
+ const progress=$("#importProgress"),label=$("#importLabel");
+ if(progress)progress.hidden=false;
+ try{
+  while(true){
+   const {value,done}=await reader.read();
+   if(done)break;
+   buffer+=decoder.decode(value,{stream:true});
+   let cut;
+   while((cut=buffer.indexOf("\n"))>=0){
+    const line=buffer.slice(0,cut).trim();buffer=buffer.slice(cut+1);
+    if(!line)continue;
+    try{batch.push(JSON.parse(line))}catch{errors++}
+    if(batch.length>=LIMITS.importBatch){
+     await indexRecords(batch);processed+=batch.length;batch=[];
+     const pct=Math.min(99,Math.round(processed/Math.max(1,Math.ceil(file.size/350))*100));
+     if(progress)progress.value=pct;if(label)label.textContent=processed.toLocaleString()+" записей · "+pct+"%";
+     await new Promise(resolve=>setTimeout(resolve,0));
+    }
+   }
+   const now=performance.now();if(now-lastUi>500){if(label)label.textContent="Импортировано "+processed.toLocaleString()+" записей…";lastUi=now}
+  }
+  buffer+=decoder.decode();
+  if(buffer.trim()){try{batch.push(JSON.parse(buffer.trim()))}catch{errors++}}
+  if(batch.length){await indexRecords(batch);processed+=batch.length}
+  if(progress)progress.value=100;
+  if(label)label.textContent="Готово: "+processed.toLocaleString()+" записей · ошибок строк: "+errors;
+  toast("Добавлено записей: "+processed.toLocaleString());
+  updateKnowledgeStats();
+  return {processed,errors};
+ }finally{reader.releaseLock();if(progress)progress.hidden=true}
+}
+async function saveChat(){
+ if(!state.sessionId)return;
+ const existing=await getOne("chats",state.sessionId);
+ const chat={id:state.sessionId,title:existing?.title||state.currentMessages.find(x=>x.role==="user")?.text?.slice(0,48)||"Новый диалог",updatedAt:new Date().toISOString(),messages:state.currentMessages};
+ await putOne("chats",chat);
+}
+function appendMessage(role,text,meta={}){
+ const message={id:crypto.randomUUID(),role,text:String(text),createdAt:new Date().toISOString(),sources:meta.sources||[],confidence:meta.confidence??null,knowledge:meta.knowledge||[]};
+ state.currentMessages.push(message);
+ renderMessage(message);
+ saveChat().catch(console.error);
+ return message;
+}
+function renderMessage(message){
+ const root=$("#messages");$("#emptyState")?.remove();
+ const article=document.createElement("article");article.className="msg "+(message.role==="user"?"user":"assistant");
+ const meta=document.createElement("div");meta.className="msg-meta";meta.textContent=(message.role==="user"?"Вы":"SpaceMAZ")+" · "+new Date(message.createdAt).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+ const bubble=document.createElement("div");bubble.className="bubble";bubble.textContent=message.text;article.append(meta,bubble);
+ if(message.role==="assistant"){
+  if(message.sources?.length){const wrap=document.createElement("div");wrap.className="sources";message.sources.forEach((source,i)=>{const card=document.createElement("div");card.className="source";const b=document.createElement("b");b.textContent="["+ (i+1)+"] "+source.title;const p=document.createElement("p");p.textContent=source.snippet||"";const small=document.createElement("small");small.textContent=(source.domain||source.source||"Источник")+" · "+(source.reliability==="high"?"домен с высоким рейтингом":source.reliability==="medium"?"справочный домен":"домен не оценён");const a=document.createElement("a");a.href=source.url;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Открыть источник ↗";card.append(b,p,small,document.createElement("br"),a);wrap.append(card)});article.append(wrap)}
+  const actions=document.createElement("div");actions.className="msg-actions";
+  const copy=document.createElement("button");copy.textContent="Копировать";copy.onclick=()=>navigator.clipboard?.writeText(message.text).then(()=>toast("Скопировано")).catch(()=>toast("Не удалось скопировать"));
+  const speak=document.createElement("button");speak.textContent="Озвучить";speak.onclick=()=>speakText(message.text);
+  const up=document.createElement("button");up.textContent="Полезно";up.onclick=()=>trainFromFeedback(message.text,true);
+  const down=document.createElement("button");down.textContent="Исправить";down.onclick=()=>trainFromFeedback(message.text,false);
+  actions.append(copy,speak,up,down);article.append(actions);
+ }
+ root.append(article);root.scrollTop=root.scrollHeight;
+}
+function renderAllMessages(){const root=$("#messages");root.innerHTML="";if(!state.currentMessages.length){root.innerHTML='<div class="empty" id="emptyState"><strong>Начни разговор</strong>Задай вопрос. Модель обучена SpaceMAZ, а знания находятся в локальной базе на этом устройстве.</div>';return}state.currentMessages.forEach(renderMessage)}
+async function trainFromFeedback(answer,positive){
+ const original=state.currentMessages[state.currentMessages.length-2]?.text||"";
+ if(!original){toast("Нет вопроса для обучения");return}
+ const id=crypto.randomUUID();
+ await putOne("training",{id,text:original,intent:positive?state.lastIntent:"general",lang:state.lastLanguage,feedback:positive?"positive":"correction",createdAt:new Date().toISOString()});
+ const rows=await getAll("training");
+ const weights=state.model.train(rows);
+ await putOne("meta",{key:"model",value:state.model.getWeights()});
+ $("#modelStatus").textContent="Ядро переобучено на "+weights.examples+" примерах";
+ toast("Учебный сигнал сохранён локально. Он помогает маршрутизации, а не обучает генерацию текста.");
+}
+async function addMemory(text,category="other"){
+ const value=String(text||"").trim();if(!value)return;
+ if(/парол|password|cvv|номер карты|паспорт|удостоверен/i.test(value)){toast("Не сохраняю секретные данные");return}
+ const item={id:crypto.randomUUID(),text:value,category,createdAt:new Date().toISOString(),pinned:false};
+ await putOne("memories",item);state.memories=await getAll("memories");renderMemory();toast("Сохранено на этом устройстве");
+}
+async function handleMemoryCommand(query){
+ const remember=query.match(/(?:запомни(?:,?\s+что)?|remember(?:\s+that)?|yadda saxla(?: ki)?|hatırla ki|merke dir dass|souviens.toi que|recuerda que|lembre que|ricorda che)\s+(.+)/i);
+ if(remember){await addMemory(remember[1],"manual");return true}
+ const forget=query.match(/(?:забудь|forget|unut|vergiss|oublie|olvida|esquece|dimentica)\s+(.+)/i);
+ if(forget){
+  const needle=forget[1].toLowerCase();const match=state.memories.find(x=>x.text.toLowerCase().includes(needle));
+  if(match){const tx=state.db.transaction("memories","readwrite");tx.objectStore("memories").delete(match.id);await transactionDone(tx);state.memories=await getAll("memories");renderMemory();toast("Удалено из локальной памяти");return true}
+  appendMessage("assistant","Не нашёл совпадающую заметку. Открой раздел памяти, чтобы просмотреть все записи.");return true;
+ }
+ return false;
+}
+function detectSearch(query,intent,force){
+ return force||intent==="web_search"||/сегодня|сейчас|последн|новост|курс|актуальн|latest|current|today|news|exchange rate|son xəb|bugün|heute|aujourd'hui|hoy|hoje/i.test(query);
+}
+async function searchWeb(query){
+ const selected=state.language==="auto"?state.model.detectLanguage(query):state.language;
+ const regions={az:"az-az",ru:"ru-ru",tr:"tr-tr",de:"de-de",fr:"fr-fr",en:"us-en"};
+ const region=regions[selected]||"wt-wt";
+ const mode=/новост|news|xəbər|haber|nachricht|noticia/i.test(query)?"news":"text";
+ const params=new URLSearchParams({q:query,mode,region,max:String(LIMITS.maxSources)});
+ if(state.searchDepth==="news")params.set("timelimit","w");
+ const response=await fetch("/api/ddg?"+params.toString(),{headers:{Accept:"application/json"},cache:"no-store",signal:AbortSignal.timeout(14000)});
+ const data=await response.json();
+ if(!response.ok||!data.ok)throw new Error(data.error?.message||"Поиск не завершился");
+ return data.results||[];
+}
+async function findKnowledge(query){
+ const imported=await searchImported(query).catch(()=>[]);
+ const all=[...state.core,...imported];
+ const ranked=state.model.retrieve(query,all,5);
+ return ranked;
+}
+function searchReply(sources,lang){
+ if(!sources.length)return lang==="ru"?"Поиск не вернул результатов. Попробуй другой запрос или повтори позже.":"The search returned no results. Try another query or retry later.";
+ const head=lang==="ru"?"Поиск нашёл источники. Ниже — их реальные заголовки и фрагменты. Я не буду приписывать им выводы, которых нет в тексте:":"Search returned these sources and snippets. I will not attribute claims that are not present in their text:";
+ return head+"\n\n"+sources.slice(0,5).map((s,i)=>(i+1)+". **"+s.title+"**\n"+s.snippet+"\nИсточник: "+s.domain).join("\n\n")+"\n\nОткрой источники ниже, чтобы проверить контекст, автора и дату публикации.";
+}
+async function ask(query,forceSearch=false){
+ const text=String(query||"").trim();if(!text||state.busy)return;
+ state.busy=true;$("#send").disabled=true;$("#prompt").value="";$("#prompt").style.height="auto";$("#suggestions").hidden=true;
+ appendMessage("user",text+(state.attached?"\n\n[Файл: "+state.attached.name+"]\n"+state.attached.text.slice(0,12000):""));
+ $("#orb").className="orb thinking";$("#statusText").textContent=t("thinking");$("#progress").style.width="16%";
+ try{
+  const preferred=state.language;
+  const classification=state.model.classify(text,preferred);
+  state.lastIntent=classification.intent;state.lastLanguage=classification.language;
+  if(await handleMemoryCommand(text)){
+   $("#statusText").textContent=t("ready");$("#orb").className="orb";return;
+  }
+  const shouldSearch=detectSearch(text,classification.intent,forceSearch);
+  let sources=[];
+  if(shouldSearch){
+   $("#orb").className="orb searching";$("#statusText").textContent=t("search");$("#progress").style.width="38%";
+   try{sources=await searchWeb(text);$("#progress").style.width="72%";}
+   catch(error){console.warn(error);const reply=state.language==="ru"?"Поиск сейчас не сработал. Возможно, сервис ограничил запрос или нет соединения. Могу продолжить по локальной базе, но свежие сведения не подтверждены.":"Web search did not complete. The local knowledge base can still be used, but current facts are not verified.";appendMessage("assistant",reply);return}
+  }
+  const localRecords=await findKnowledge(text);
+  const attached=state.attached?.text||"";
+  const answer=createAnswer({model:state.model,query:text,records:localRecords,memories:state.memories,attachment:attached,mode:state.mode,preferredLanguage:preferred});
+  let finalText=answer.text;
+  if(shouldSearch){
+   finalText=searchReply(sources,answer.language);
+   if(localRecords.length)finalText+="\n\nЛокальная база также содержит материал по теме: "+localRecords[0].title+".";
+  } else if(answer.intent==="summarize"&&attached){
+   finalText=answer.text;
+  } else if(!localRecords.length && attached && answer.intent!=="translate"){
+   const extracted=extractiveSummary(attached);
+   finalText=answer.language==="ru"?"Я выделил основные предложения из файла:\n\n"+extracted:extracted;
+  }
+  appendMessage("assistant",finalText,{sources,confidence:answer.confidence,knowledge:localRecords.map(x=>x.id)});
+  $("#statusText").textContent=t("ready");
+  if(state.language==="ru"&&answer.confidence<.5)$("#statusText").textContent="Ответ ограничен локальными знаниями";
+ }catch(error){
+  console.error(error);appendMessage("assistant","Произошла локальная ошибка. Повтори запрос или перезагрузи приложение.");$("#statusText").textContent="Ошибка";
+ }finally{
+  state.attached=null;$("#attachment").hidden=true;$("#fileInput").value="";
+  state.busy=false;$("#send").disabled=false;$("#orb").className="orb";$("#progress").style.width="0%";
+  await saveChat().catch(console.error);
+ }
+}
+function extractiveSummary(text){
+ const sentences=String(text).replace(/\s+/g," ").split(/(?<=[.!?])\s+/).filter(x=>x.length>25);
+ if(sentences.length<5)return sentences.join("\n\n");
+ const counts=new Map();for(const s of sentences)for(const w of tokenize(s))counts.set(w,(counts.get(w)||0)+1);
+ return sentences.map((s,i)=>({s,i,score:tokenize(s).reduce((n,w)=>n+(counts.get(w)||0),0)/(Math.sqrt(tokenize(s).length)||1)})).sort((a,b)=>b.score-a.score).slice(0,5).sort((a,b)=>a.i-b.i).map(x=>x.s).join("\n\n");
+}
+function speakText(text){
+ if(!("speechSynthesis"in window)){toast("Озвучивание недоступно в этом браузере");return}
+ const utterance=new SpeechSynthesisUtterance(text.slice(0,6000));
+ const lang=state.lastLanguage||"ru";utterance.lang=({az:"az-AZ",ru:"ru-RU",en:"en-US",tr:"tr-TR",de:"de-DE",fr:"fr-FR",es:"es-ES",pt:"pt-BR",it:"it-IT",ar:"ar-SA",hi:"hi-IN",zh:"zh-CN",ja:"ja-JP",ko:"ko-KR",id:"id-ID"})[lang]||"ru-RU";
+ speechSynthesis.cancel();speechSynthesis.speak(utterance);
+}
+async function updateHistory(){
+ const list=$("#historyList");if(!list)return;state.sessions=(await getAll("chats")).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)).slice(0,80);list.innerHTML="";
+ if(!state.sessions.length){list.innerHTML='<p class="muted">Сохранённых диалогов пока нет.</p>';return}
+ state.sessions.forEach(session=>{const row=document.createElement("button");row.className="historyrow";row.textContent=session.title||"Диалог";row.onclick=()=>openSession(session.id);list.append(row)});
+}
+async function openSession(id){
+ const chat=await getOne("chats",id);if(!chat)return;state.sessionId=id;state.currentMessages=chat.messages||[];renderAllMessages();showView("chat");
+}
+async function newChat(){
+ state.sessionId=crypto.randomUUID();state.currentMessages=[];renderAllMessages();$("#suggestions").hidden=false;showView("chat");await saveChat();
+}
+function showView(view){
+ state.currentView=view;$$(".view").forEach(el=>el.classList.toggle("active",el.dataset.view===view));$$("[data-view]").forEach(el=>el.classList.toggle("active",el.dataset.view===view));$("#pageTitle").textContent=({chat:"SpaceMAZ",history:"История диалогов",knowledge:"База знаний",memory:"Моя память",settings:"Настройки"})[view]||"SpaceMAZ";
+ if(view==="history")updateHistory();if(view==="knowledge")updateKnowledgeStats();if(view==="memory")renderMemory();
+ $("#mobileNav").hidden=false;
+}
+async function renderMemory(){
+ const items=state.memories;const list=$("#memoryList");if(!list)return;list.innerHTML="";
+ if(!items.length){list.innerHTML='<p class="muted">Память пока пуста. Сохраняй только сведения, которые действительно пригодятся.</p>';return}
+ items.forEach(item=>{const row=document.createElement("div");row.className="listrow";const text=document.createElement("div");text.className="rowtext";text.textContent=item.text;const small=document.createElement("small");small.textContent=(item.category||"заметка")+" · "+new Date(item.createdAt).toLocaleDateString();text.append(small);const del=document.createElement("button");del.textContent="Удалить";del.onclick=async()=>{const tx=state.db.transaction("memories","readwrite");tx.objectStore("memories").delete(item.id);await transactionDone(tx);state.memories=await getAll("memories");renderMemory()};row.append(text,del);list.append(row)});
+}
+async function updateKnowledgeStats(){
+ const count=await countStore("knowledge");const terms=await countStore("terms");$("#knowledgeCount").textContent=count.toLocaleString();$("#termsCount").textContent=terms.toLocaleString();
+ const estimate=await navigator.storage?.estimate?.();$("#storageUsed").textContent=estimate?.usage?formatBytes(estimate.usage):"—";
+ $("#knowledgeHint").textContent=count+" записей в локальном индексе. Большие коллекции остаются на этом устройстве и не публикуются на Vercel.";
+}
+function formatBytes(n){if(!Number.isFinite(n))return "—";const units=["Б","КБ","МБ","ГБ","ТБ"];let i=0;while(n>=1024&&i<units.length-1){n/=1024;i++}return n.toFixed(i?1:0)+" "+units[i]}
+async function exportMemory(){
+ const pack={format:"spacemaz-memory-v1",exportedAt:new Date().toISOString(),memories:state.memories};
+ download("spacemaz-memory.json",JSON.stringify(pack,null,2),"application/json");
+}
+function download(name,content,type){const url=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+async function boot(){
+ state.db=await openDb();
+ const profile=await getOne("meta","profile");
+ if(profile){state.language=profile.value.language||"auto";state.mode=profile.value.mode||"study";state.theme=profile.value.theme||"dark"}
+ $("#language").value=state.language;document.documentElement.classList.toggle("light",state.theme==="light");
+ state.memories=await getAll("memories");
+ state.core=await fetch("/knowledge_base/core.json",{cache:"force-cache"}).then(r=>r.ok?r.json():{entries:[]}).then(x=>x.entries||[]).catch(()=>[]);
+ for(const item of state.core){const exists=await getOne("knowledge",item.id);if(!exists)await indexRecords([item])}
+ const savedWeights=await getOne("meta","model");
+ let modelStats;
+ if(savedWeights?.value&&state.model.load(savedWeights.value))modelStats={examples:savedWeights.value.examples,epochs:savedWeights.value.epochs,parameters:SPACE_MAZ_MODEL_INFO.parameters,reused:true};
+ else{
+  $("#modelStatus").textContent="Обучаю собственную нейронную модель…";
+  await new Promise(resolve=>setTimeout(resolve,35));
+  const examples=await getAll("training");
+  modelStats=state.model.train(examples);
+  await putOne("meta",{key:"model",value:state.model.weights});
+ }
+ state.modelReady=true;
+ const count=await countStore("knowledge");state.importedCount=count;
+ $("#modelStatus").textContent="SpaceMAZ Neural Core · "+modelStats.examples+" обучающих примеров · "+modelStats.parameters.toLocaleString()+" параметров";
+ $("#statusText").textContent=t("ready");
+ $("#language").value=state.language;
+ $("#profileName").textContent=(await getOne("meta","name"))?.value||"Пользователь";
+ $("#avatar").textContent=$("#profileName").textContent.slice(0,1).toUpperCase();
+ $("#prompt").placeholder=t("placeholder");
+ const recent=(await getAll("chats")).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
+ if(recent.length){state.sessionId=recent[0].id;state.currentMessages=recent[0].messages||[]}
+ else state.sessionId=crypto.randomUUID();
+ renderAllMessages();await updateKnowledgeStats();updateHistory();
+ $("#modelParameters").textContent=modelStats.parameters.toLocaleString();
+ $("#trainingCount").textContent=modelStats.examples.toLocaleString();
+}
+function setupEvents(){
+ $("#send").onclick=()=>ask($("#prompt").value);
+ $("#prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();ask($("#prompt").value)}});
+ $("#prompt").addEventListener("input",e=>{e.target.style.height="auto";e.target.style.height=Math.min(140,e.target.scrollHeight)+"px"});
+ $("#newChat").onclick=newChat;$("#newChatMobile").onclick=newChat;
+ $("#searchButton").onclick=()=>{if($("#prompt").value.trim())ask($("#prompt").value,true);else toast("Сначала введи запрос для поиска")};
+ $("#fileButton").onclick=()=>$("#fileInput").click();
+ $("#fileInput").onchange=async e=>{const file=e.target.files?.[0];if(!file)return;if(file.size>15*1024*1024){toast("Один текстовый файл до 15 МБ");return}const text=await file.text();state.attached={name:file.name,text};$("#attachment").hidden=false;$("#attachmentName").textContent=file.name+" · "+formatBytes(file.size);};
+ $("#removeAttachment").onclick=()=>{state.attached=null;$("#attachment").hidden=true;$("#fileInput").value=""};
+ $("#voiceButton").onclick=()=>{
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){toast("Голосовой ввод не поддерживается");return}
+  const rec=new SR();const l=state.language==="auto"?"ru":state.language;rec.lang=({ru:"ru-RU",az:"az-AZ",en:"en-US",tr:"tr-TR",de:"de-DE",fr:"fr-FR",es:"es-ES",pt:"pt-BR",it:"it-IT",ar:"ar-SA",hi:"hi-IN",zh:"zh-CN",ja:"ja-JP",ko:"ko-KR",id:"id-ID"})[l]||"ru-RU";
+  rec.onresult=e=>{$("#prompt").value=e.results[0][0].transcript;$("#prompt").focus()};rec.onerror=()=>toast("Не удалось распознать речь");rec.start();
+ };
+ $("#themeToggle").onclick=async()=>{state.theme=state.theme==="dark"?"light":"dark";document.documentElement.classList.toggle("light",state.theme==="light");await putOne("meta",{key:"profile",value:{language:state.language,mode:state.mode,theme:state.theme}})};
+ $("#language").onchange=async()=>{state.language=$("#language").value;$("#prompt").placeholder=t("placeholder");await putOne("meta",{key:"profile",value:{language:state.language,mode:state.mode,theme:state.theme}});toast("Язык ответов обновлён")};
+ $$("[data-mode]").forEach(b=>b.onclick=async()=>{state.mode=b.dataset.mode;$$("[data-mode]").forEach(x=>x.classList.toggle("active",x===b));await putOne("meta",{key:"profile",value:{language:state.language,mode:state.mode,theme:state.theme}})});
+ $$("[data-view]").forEach(b=>b.onclick=()=>showView(b.dataset.view));
+ $("#importKnowledge").onclick=()=>$("#knowledgeFile").click();
+ $("#knowledgeFile").onchange=async e=>{try{await importJsonl(e.target.files?.[0])}catch(err){toast(err.message||"Не удалось импортировать файл")}finally{e.target.value=""}};
+ $("#addMemory").onclick=async()=>{await addMemory($("#memoryInput").value);$("#memoryInput").value=""};
+ $("#exportMemory").onclick=exportMemory;
+ $("#clearMemory").onclick=async()=>{if(!confirm("Удалить все заметки из локальной памяти?"))return;const tx=state.db.transaction("memories","readwrite");tx.objectStore("memories").clear();await transactionDone(tx);state.memories=[];renderMemory()};
+ $("#menuOpen").onclick=()=>$("#settingsDrawer").classList.add("show");$("#drawerClose").onclick=()=>$("#settingsDrawer").classList.remove("show");$("#settingsDrawer").onclick=e=>{if(e.target===$("#settingsDrawer"))$("#settingsDrawer").classList.remove("show")};
+ $("#downloadChat").onclick=()=>download("spacemaz-chat.txt",state.currentMessages.map(m=>(m.role==="user"?"Пользователь":"SpaceMAZ")+"\n"+m.text).join("\n\n"),"text/plain;charset=utf-8");
+ $$(".suggestion").forEach(b=>b.onclick=()=>ask(b.textContent));
+}
+setupEvents();boot().catch(error=>{console.error(error);$("#statusText").textContent="Не удалось запустить локальное хранилище";toast("Проверьте поддержку IndexedDB и свободное место")});
