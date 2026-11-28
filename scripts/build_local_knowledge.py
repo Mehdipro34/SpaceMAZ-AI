@@ -192,10 +192,11 @@ def get_verified_file(
     skip_download: bool,
 ) -> tuple[Path, str]:
     expected_hash, relative_path = item
-    filename = Path(relative_path).name
-    if not filename or filename in (".", ".."):
+    safe_relative = Path(relative_path)
+    if not safe_relative.parts or any(part in ("", ".", "..") for part in safe_relative.parts):
         raise ValueError(f"Invalid filename in SHA256SUMS: {relative_path}")
-    destination = raw_dir / filename
+    destination = raw_dir / safe_relative
+    destination.parent.mkdir(parents=True, exist_ok=True)
     url = base_url + quote(relative_path, safe="/-_.")
     if destination.exists():
         if sha256_file(destination) == expected_hash:
