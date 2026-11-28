@@ -33,8 +33,8 @@ ROOT = Path(__file__).resolve().parents[1]
 RAW_DIR = ROOT / "data" / "raw"
 OUT_DIR = ROOT / "data" / "knowledge"
 USER_AGENT = "SpaceMAZ-AI-KnowledgeBuilder/1.0 (https://github.com/Mehdipro34/SpaceMAZ-AI)"
-LICENSE_TEXT = "Wikimedia project content; CC BY-SA 4.0 and/or GFDL may apply. Check the source project's current licensing before redistribution."
-LICENSE_URL = "https://dumps.wikimedia.org/other/mediawiki_content_history/readme.html"
+LICENSE_TEXT = "Original text is generally available under GNU Free Documentation License (GFDL) and Creative Commons Attribution-ShareAlike 4.0; project-specific and per-page exceptions may apply. Preserve attribution and verify before redistribution."
+LICENSE_URL = "https://dumps.wikimedia.org/legal.html"
 ARTICLE_URL = "https://{lang}.wikipedia.org/wiki/{title}"
 CHUNK_BYTES = 32 * 1024 * 1024
 DOWNLOAD_BLOCK = 1024 * 1024
@@ -171,6 +171,12 @@ def extract_page(page: ET.Element, wiki: str, max_chars: int, min_chars: int) ->
     lang = wiki.removesuffix("wiki").removesuffix("wikibooks").removesuffix("wikisource").removesuffix("wiktionary")
     slug = quote(title.replace(" ", "_"), safe="()_-,")
     url = ARTICLE_URL.format(lang=lang, title=slug)
+    terms = re.findall(r"[\w\u0400-\u04ff]{4,}", text.lower(), flags=re.UNICODE)
+    frequencies: dict[str, int] = {}
+    for term in terms:
+        if len(term) <= 24:
+            frequencies[term] = frequencies.get(term, 0) + 1
+    tags = [term for term, _ in sorted(frequencies.items(), key=lambda item: (-item[1], item[0]))[:16]]
     return {
         "id": f"{wiki}:{page_id}",
         "title": title,
@@ -189,11 +195,12 @@ def extract_page(page: ET.Element, wiki: str, max_chars: int, min_chars: int) ->
         "use_in_ai": "Retrieved reference text. Check the linked page, date, context and independent sources before treating claims as verified.",
         "modes": ["study", "news_business", "thoughts"],
         "related": [],
-        "tags": [wiki, "encyclopedia"],
+        "tags": [wiki, *tags],
         "verified": False,
         "source_url": url,
         "license": LICENSE_TEXT,
         "license_url": LICENSE_URL,
+        "license_review_required": True,
         "attribution": f"{title} — Wikimedia contributors; see the source page for revision history."
     }
 
