@@ -109,7 +109,7 @@ async function importJsonl(file){
  if(!file||!file.name.toLowerCase().endsWith(".jsonl"))throw new Error("Выбери файл .jsonl, созданный сборщиком знаний.");
  const estimate=await navigator.storage?.estimate?.();
  const free=estimate&&estimate.quota&&estimate.usage!==undefined?estimate.quota-estimate.usage:null;
- if(free!==null&&free<file.size*1.15)throw new Error("В браузере может не хватить места. Освободи место или импортируй меньший файл.");
+ if(free!==null&&free<file.size*2.1)throw new Error("Для импорта с индексом желательно иметь примерно вдвое больше свободного места, чем размер файла. Освободи место или импортируй меньший файл.");
  try{if(navigator.storage?.persist)await navigator.storage.persist()}catch(e){}
  const reader=file.stream().getReader(),decoder=new TextDecoder();
  let buffer="",batch=[],processed=0,errors=0,lastUi=0;
@@ -151,7 +151,7 @@ async function saveChat(){
  await putOne("chats",chat);
 }
 function appendMessage(role,text,meta={}){
- const message={id:crypto.randomUUID(),role,text:String(text),createdAt:new Date().toISOString(),sources:meta.sources||[],confidence:meta.confidence??null,knowledge:meta.knowledge||[],question:meta.question||""};
+ const message={id:crypto.randomUUID(),role,text:String(text),createdAt:new Date().toISOString(),sources:meta.sources||[],confidence:meta.confidence??null,knowledge:meta.knowledge||[],question:meta.question||"",intent:meta.intent||null,language:meta.language||state.lastLanguage||"ru"};
  state.currentMessages.push(message);
  renderMessage(message);
  saveChat().catch(console.error);
@@ -166,15 +166,15 @@ function renderMessage(message){
   if(message.sources?.length){const wrap=document.createElement("div");wrap.className="sources";message.sources.forEach((source,i)=>{const card=document.createElement("div");card.className="source";const b=document.createElement("b");b.textContent="["+ (i+1)+"] "+source.title;const p=document.createElement("p");p.textContent=source.snippet||"";const small=document.createElement("small");small.textContent=(source.domain||source.source||"Источник")+" · "+(source.reliability==="high"?"домен с высоким рейтингом":source.reliability==="medium"?"справочный домен":"домен не оценён");const a=document.createElement("a");a.href=source.url;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Открыть источник ↗";card.append(b,p,small,document.createElement("br"),a);wrap.append(card)});article.append(wrap)}
   const actions=document.createElement("div");actions.className="msg-actions";
   const copy=document.createElement("button");copy.textContent="Копировать";copy.onclick=()=>navigator.clipboard?.writeText(message.text).then(()=>toast("Скопировано")).catch(()=>toast("Не удалось скопировать"));
-  const speak=document.createElement("button");speak.textContent="Озвучить";speak.onclick=()=>speakText(message.text);
-  const up=document.createElement("button");up.textContent="Полезно";up.onclick=()=>trainFromFeedback(message.text,true,message.question);
-  const down=document.createElement("button");down.textContent="Исправить";down.onclick=()=>trainFromFeedback(message.text,false,message.question);
+  const speak=document.createElement("button");speak.textContent="Озвучить";speak.onclick=()=>speakText(message.text,message.language);
+  const up=document.createElement("button");up.textContent="Полезно";up.onclick=()=>trainFromFeedback(message.text,true,message.question,message.intent,message.language);
+  const down=document.createElement("button");down.textContent="Исправить";down.onclick=()=>trainFromFeedback(message.text,false,message.question,message.intent,message.language);
   actions.append(copy,speak,up,down);article.append(actions);
  }
  root.append(article);root.scrollTop=root.scrollHeight;
 }
 function renderAllMessages(){const root=$("#messages");root.innerHTML="";if(!state.currentMessages.length){root.innerHTML='<div class="empty" id="emptyState"><strong>Начни разговор</strong>Задай вопрос. Модель обучена SpaceMAZ, а знания находятся в локальной базе на этом устройстве.</div>';return}state.currentMessages.forEach(renderMessage)}
-async function trainFromFeedback(answer,positive,question){
+async function trainFromFeedback(answer,positive,question,intent,language){
  const original=String(question||"").trim();
  if(!original){toast("Не удалось найти исходный вопрос");return}
  if(!positive){
@@ -184,7 +184,7 @@ async function trainFromFeedback(answer,positive,question){
   toast("Исправление сохранено для проверки; неподтверждённые данные не используются для обучения.");
   return;
  }
- await putOne("training",{id:crypto.randomUUID(),text:original,intent:state.lastIntent||"general",lang:state.lastLanguage,feedback:"positive",createdAt:new Date().toISOString()});
+ await putOne("training",{id:crypto.randomUUID(),text:original,intent:intent||"general",lang:language||state.lastLanguage,feedback:"positive",createdAt:new Date().toISOString()});
  const rows=(await getAll("training")).filter(x=>x.feedback==="positive"&&x.intent);
  const weights=state.model.train(rows);
  await putOne("meta",{key:"model",value:state.model.weights});
@@ -308,7 +308,7 @@ async function ask(query,forceSearch=false){
    const extracted=extractiveSummary(attached);
    finalText=answer.language==="ru"?"Основные предложения из файла:\n\n"+extracted:extracted;
   }
-  appendMessage("assistant",finalText,{sources,confidence:answer.confidence,knowledge:localRecords.map(x=>x.id),question:text});
+  appendMessage("assistant",finalText,{sources,confidence:answer.confidence,knowledge:localRecords.map(x=>x.id),question:text,intent:answer.intent,language:answer.language});
   $("#statusText").textContent=t("ready");
   if(answer.confidence<.5&&state.language==="ru")$("#statusText").textContent="Ответ ограничен доступными материалами";
  }catch(error){
@@ -327,10 +327,10 @@ function extractiveSummary(text){
  const counts=new Map();for(const s of sentences)for(const w of tokenize(s))counts.set(w,(counts.get(w)||0)+1);
  return sentences.map((s,i)=>({s,i,score:tokenize(s).reduce((n,w)=>n+(counts.get(w)||0),0)/(Math.sqrt(tokenize(s).length)||1)})).sort((a,b)=>b.score-a.score).slice(0,5).sort((a,b)=>a.i-b.i).map(x=>x.s).join("\n\n");
 }
-function speakText(text){
+function speakText(text,language){
  if(!("speechSynthesis"in window)){toast("Озвучивание недоступно в этом браузере");return}
  const utterance=new SpeechSynthesisUtterance(text.slice(0,6000));
- const lang=state.lastLanguage||"ru";utterance.lang=({az:"az-AZ",ru:"ru-RU",en:"en-US",tr:"tr-TR",de:"de-DE",fr:"fr-FR",es:"es-ES",pt:"pt-BR",it:"it-IT",ar:"ar-SA",hi:"hi-IN",zh:"zh-CN",ja:"ja-JP",ko:"ko-KR",id:"id-ID"})[lang]||"ru-RU";
+ const lang=language||state.lastLanguage||"ru";utterance.lang=({az:"az-AZ",ru:"ru-RU",en:"en-US",tr:"tr-TR",de:"de-DE",fr:"fr-FR",es:"es-ES",pt:"pt-BR",it:"it-IT",ar:"ar-SA",hi:"hi-IN",zh:"zh-CN",ja:"ja-JP",ko:"ko-KR",id:"id-ID"})[lang]||"ru-RU";
  speechSynthesis.cancel();speechSynthesis.speak(utterance);
 }
 async function updateHistory(){
