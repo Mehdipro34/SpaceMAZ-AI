@@ -1,0 +1,197 @@
+{
+  "languages": [
+    "en",
+    "ru",
+    "az",
+    "tr",
+    "de",
+    "fr",
+    "es",
+    "pt",
+    "it",
+    "ar",
+    "hi",
+    "zh",
+    "ja",
+    "ko",
+    "id"
+  ],
+  "departments": [
+    {
+      "dept": "education",
+      "subdept": "learning",
+      "topics": [
+        "Socratic method",
+        "Spaced repetition",
+        "Active recall",
+        "Project-based learning",
+        "Educational psychology",
+        "Learning theory",
+        "Formative assessment",
+        "Critical pedagogy",
+        "Montessori education",
+        "Problem-based learning",
+        "Metacognition",
+        "Memory",
+        "Bloom's taxonomy",
+        "Constructivism",
+        "Cooperative learning",
+        "Study skills"
+      ]
+    },
+    {
+      "dept": "psychology",
+      "subdept": "psychology",
+      "topics": [
+        "Cognitive psychology",
+        "Emotional intelligence",
+        "Motivation",
+        "Attention",
+        "Decision-making",
+        "Cognitive bias",
+        "Stress",
+        "Habit",
+        "Growth mindset",
+        "Communication",
+        "Social psychology",
+        "Developmental psychology",
+        "Memory",
+        "Perception",
+        "Well-being",
+        "Self-regulation"
+      ]
+    },
+    {
+      "dept": "history",
+      "subdept": "world_history",
+      "topics": [
+        "World War I",
+        "World War II",
+        "Mongol Empire",
+        "Golden Horde",
+        "Ottoman Empire",
+        "Delhi Sultanate",
+        "Roman Empire",
+        "Byzantine Empire",
+        "Abbasid Caliphate",
+        "Safavid dynasty",
+        "Silk Road",
+        "Industrial Revolution",
+        "French Revolution",
+        "Ancient Egypt",
+        "Ancient Greece",
+        "History of Azerbaijan"
+      ]
+    },
+    {
+      "dept": "mathematics",
+      "subdept": "mathematics",
+      "topics": [
+        "Pythagorean theorem",
+        "Quadratic equation",
+        "Prime number",
+        "Probability",
+        "Statistics",
+        "Calculus",
+        "Algebra",
+        "Geometry",
+        "Trigonometry",
+        "Set theory",
+        "Linear equation",
+        "Mathematical induction",
+        "Graph theory",
+        "Number theory",
+        "Derivative",
+        "Integral"
+      ]
+    },
+    {
+      "dept": "science",
+      "subdept": "science",
+      "topics": [
+        "Scientific method",
+        "Newton's laws of motion",
+        "Gravity",
+        "Photosynthesis",
+        "Evolution",
+        "Cell biology",
+        "Periodic table",
+        "Electricity",
+        "Thermodynamics",
+        "Plate tectonics",
+        "Climate change",
+        "Astronomy",
+        "Solar System",
+        "Quantum mechanics",
+        "Chemical reaction",
+        "Genetics"
+      ]
+    },
+    {
+      "dept": "language",
+      "subdept": "languages",
+      "topics": [
+        "Grammar",
+        "Phonetics",
+        "Syntax",
+        "Semantics",
+        "Morphology",
+        "Second-language acquisition",
+        "Translation",
+        "Rhetoric",
+        "Writing system",
+        "Linguistics",
+        "Pragmatics",
+        "English language",
+        "Azerbaijani language",
+        "Turkish language",
+        "Russian language",
+        "Language family"
+      ]
+    },
+    {
+      "dept": "business",
+      "subdept": "business",
+      "topics": [
+        "Supply and demand",
+        "Minimum viable product",
+        "Value proposition",
+        "Business model",
+        "Marketing",
+        "Competitive advantage",
+        "Entrepreneurship",
+        "Market research",
+        "Customer experience",
+        "Accounting",
+        "Management",
+        "Leadership",
+        "Innovation",
+        "Product management",
+        "Economics",
+        "Financial literacy"
+      ]
+    },
+    {
+      "dept": "technology",
+      "subdept": "technology",
+      "topics": [
+        "Algorithm",
+        "Artificial intelligence",
+        "Machine learning",
+        "Computer network",
+        "Internet",
+        "Database",
+        "Cybersecurity",
+        "Programming language",
+        "Data structure",
+        "Operating system",
+        "Web browser",
+        "Search engine",
+        "Cloud computing",
+        "Open-source software",
+        "Information retrieval",
+        "Natural language processing"
+      ]
+    }
+  ]
+}
