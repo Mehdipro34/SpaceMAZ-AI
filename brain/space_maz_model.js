@@ -1,4 +1,5 @@
 // SpaceMAZ Neural Core 1.0 — first-party model trained in the browser.
+const MODEL_VERSION = "1.0.0";
 // It is a compact intent/language/retrieval model, not a general-purpose transformer LLM.
 const INTENTS = ["greeting","web_search","math","explain","study_plan","business","memory","translate","summarize","general"];
 const TRAINING = [
