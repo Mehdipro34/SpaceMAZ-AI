@@ -182,10 +182,23 @@ def normalize_result(row):
 
 
 def search_and_read(query, mode, region, period, maximum):
+    pool = ThreadPoolExecutor(max_workers=1)
     if mode == "news":
-        raw = DDGS().news(query, region=region, safesearch="on", timelimit=period, max_results=maximum)
+        future = pool.submit(lambda: DDGS().news(
+            query, region=region, safesearch="on", timelimit=period, max_results=maximum
+        ))
     else:
-        raw = DDGS().text(query, region=region, safesearch="on", timelimit=period, max_results=maximum)
+        future = pool.submit(lambda: DDGS().text(
+            query, region=region, safesearch="on", timelimit=period, max_results=maximum
+        ))
+    try:
+        raw = future.result(timeout=8)
+    except FutureTimeout:
+        future.cancel()
+        raise
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
+
     results = []
     seen = set()
     for row in raw or []:
