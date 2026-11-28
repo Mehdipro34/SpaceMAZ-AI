@@ -1,11 +1,11 @@
 import { SpaceMazModel, SPACE_MAZ_MODEL_INFO, SPACE_MAZ_LANGUAGE_CODES } from "../../brain/space_maz_model.js";
-import { createAnswer } from "../../brain/response_engine.js";
+import { createAnswer, synthesizeWebSources } from "../../brain/response_engine.js";
 
 const $ = (selector, root=document) => root.querySelector(selector);
 const $$ = (selector, root=document) => [...root.querySelectorAll(selector)];
 const DB_NAME = "spacemaz-private-brain-v2";
 const DB_VERSION = 1;
-const LIMITS = { queryTerms: 8, resultsPerTerm: 180, maxSources: 7, importBatch: 100 };
+const LIMITS = { queryTerms: 8, resultsPerTerm: 180, maxSources: 4, importBatch: 35 };
 const LANG_NAMES = {ru:"Русский",az:"Азербайджанский",en:"Английский",tr:"Турецкий",de:"Немецкий",fr:"Французский",es:"Испанский",pt:"Португальский",it:"Итальянский",ar:"Арабский",hi:"Хинди",zh:"Китайский",ja:"Японский",ko:"Корейский",id:"Индонезийский"};
 const state = {
  db:null, model:new SpaceMazModel(), modelReady:false, modelInfo:null,
@@ -151,7 +151,7 @@ async function saveChat(){
  await putOne("chats",chat);
 }
 function appendMessage(role,text,meta={}){
- const message={id:crypto.randomUUID(),role,text:String(text),createdAt:new Date().toISOString(),sources:meta.sources||[],confidence:meta.confidence??null,knowledge:meta.knowledge||[]};
+ const message={id:crypto.randomUUID(),role,text:String(text),createdAt:new Date().toISOString(),sources:meta.sources||[],confidence:meta.confidence??null,knowledge:meta.knowledge||[],question:meta.question||""};
  state.currentMessages.push(message);
  renderMessage(message);
  saveChat().catch(console.error);
@@ -167,23 +167,30 @@ function renderMessage(message){
   const actions=document.createElement("div");actions.className="msg-actions";
   const copy=document.createElement("button");copy.textContent="Копировать";copy.onclick=()=>navigator.clipboard?.writeText(message.text).then(()=>toast("Скопировано")).catch(()=>toast("Не удалось скопировать"));
   const speak=document.createElement("button");speak.textContent="Озвучить";speak.onclick=()=>speakText(message.text);
-  const up=document.createElement("button");up.textContent="Полезно";up.onclick=()=>trainFromFeedback(message.text,true);
-  const down=document.createElement("button");down.textContent="Исправить";down.onclick=()=>{const correct=prompt("Что было неверно? Напиши правильный факт или уточнение.");if(correct&&correct.trim()){appendMessage("user","Исправление: "+correct.trim());toast("Исправление сохранено в диалоге. После подготовки разметки оно станет учебным примером.")}};
+  const up=document.createElement("button");up.textContent="Полезно";up.onclick=()=>trainFromFeedback(message.text,true,message.question);
+  const down=document.createElement("button");down.textContent="Исправить";down.onclick=()=>trainFromFeedback(message.text,false,message.question);
   actions.append(copy,speak,up,down);article.append(actions);
  }
  root.append(article);root.scrollTop=root.scrollHeight;
 }
 function renderAllMessages(){const root=$("#messages");root.innerHTML="";if(!state.currentMessages.length){root.innerHTML='<div class="empty" id="emptyState"><strong>Начни разговор</strong>Задай вопрос. Модель обучена SpaceMAZ, а знания находятся в локальной базе на этом устройстве.</div>';return}state.currentMessages.forEach(renderMessage)}
-async function trainFromFeedback(answer,positive){
- const original=state.currentMessages[state.currentMessages.length-2]?.text||"";
- if(!original){toast("Нет вопроса для обучения");return}
- const id=crypto.randomUUID();
- await putOne("training",{id,text:original,intent:state.lastIntent||"general",lang:state.lastLanguage,feedback:positive?"positive":"needs_review",createdAt:new Date().toISOString()});
- const rows=await getAll("training");
+async function trainFromFeedback(answer,positive,question){
+ const original=String(question||"").trim();
+ if(!original){toast("Не удалось найти исходный вопрос");return}
+ if(!positive){
+  const correction=prompt("Что нужно исправить? Напиши проверенное уточнение.");
+  if(!correction||!correction.trim())return;
+  await putOne("training",{id:crypto.randomUUID(),text:original,intent:null,lang:state.lastLanguage,feedback:"correction",correction:correction.trim(),createdAt:new Date().toISOString()});
+  toast("Исправление сохранено для проверки; неподтверждённые данные не используются для обучения.");
+  return;
+ }
+ await putOne("training",{id:crypto.randomUUID(),text:original,intent:state.lastIntent||"general",lang:state.lastLanguage,feedback:"positive",createdAt:new Date().toISOString()});
+ const rows=(await getAll("training")).filter(x=>x.feedback==="positive"&&x.intent);
  const weights=state.model.train(rows);
  await putOne("meta",{key:"model",value:state.model.weights});
- $("#modelStatus").textContent="Ядро переобучено на "+weights.examples+" примерах";
- toast("Учебный сигнал сохранён локально. Он помогает маршрутизации, а не обучает генерацию текста.");
+ $("#modelStatus").textContent="Ядро переобучено · "+weights.examples+" примеров";
+ $("#trainingCount").textContent=weights.examples.toLocaleString();
+ toast("Положительная оценка добавлена в локальный набор примеров.");
 }
 async function addMemory(text,category="other"){
  const value=String(text||"").trim();if(!value)return;
@@ -205,17 +212,29 @@ async function handleMemoryCommand(query){
 function detectSearch(query,intent,force){
  return force||intent==="web_search"||/сегодня|сейчас|последн|новост|курс|актуальн|latest|current|today|news|exchange rate|son xəb|bugün|heute|aujourd'hui|hoy|hoje/i.test(query);
 }
-async function searchWeb(query){
+function searchParams(query,maximum=4){
  const selected=state.language==="auto"?state.model.detectLanguage(query):state.language;
  const regions={az:"az-az",ru:"ru-ru",tr:"tr-tr",de:"de-de",fr:"fr-fr",en:"us-en"};
  const region=regions[selected]||"wt-wt";
  const mode=/новост|news|xəbər|haber|nachricht|noticia/i.test(query)?"news":"text";
- const params=new URLSearchParams({q:query,mode,region,max:String(LIMITS.maxSources)});
+ const params=new URLSearchParams({q:query,mode,region,max:String(maximum)});
  if(state.searchDepth==="news")params.set("timelimit","w");
- const response=await fetch("/api/ddg?"+params.toString(),{headers:{Accept:"application/json"},cache:"no-store",signal:AbortSignal.timeout(14000)});
- const data=await response.json();
- if(!response.ok||!data.ok)throw new Error(data.error?.message||"Поиск не завершился");
- return data.results||[];
+ return params;
+}
+async function searchWeb(query){
+ const params=searchParams(query,LIMITS.maxSources);
+ try{
+  const response=await fetch("/api/research?"+params.toString(),{headers:{Accept:"application/json"},cache:"no-store",signal:AbortSignal.timeout(18000)});
+  const data=await response.json();
+  if(response.ok&&data.ok&&Array.isArray(data.results)&&data.results.length)return data.results;
+  throw new Error(data.error||"Research endpoint returned no sources");
+ }catch(researchError){
+  console.warn("Page reading unavailable; falling back to result snippets.",researchError);
+  const fallback=await fetch("/api/ddg?"+params.toString(),{headers:{Accept:"application/json"},cache:"no-store",signal:AbortSignal.timeout(14000)});
+  const data=await fallback.json();
+  if(!fallback.ok||!data.ok)throw new Error(data.error?.message||"Поиск не завершился");
+  return data.results||[];
+ }
 }
 async function findKnowledge(query){
  const imported=await searchImported(query).catch(()=>[]);
@@ -223,10 +242,13 @@ async function findKnowledge(query){
  const ranked=state.model.retrieve(query,all,5);
  return ranked;
 }
-function searchReply(sources,lang){
- if(!sources.length)return lang==="ru"?"Поиск не вернул результатов. Попробуй другой запрос или повтори позже.":"The search returned no results. Try another query or retry later.";
- const head=lang==="ru"?"Поиск нашёл источники. Ниже — их реальные заголовки и фрагменты. Я не буду приписывать им выводы, которых нет в тексте:":"Search returned these sources and snippets. I will not attribute claims that are not present in their text:";
- return head+"\n\n"+sources.slice(0,5).map((s,i)=>(i+1)+". **"+s.title+"**\n"+s.snippet+"\nИсточник: "+s.domain).join("\n\n")+"\n\nОткрой источники ниже, чтобы проверить контекст, автора и дату публикации.";
+function searchReply(sources,lang,query){
+ return synthesizeWebSources(query,sources,lang,7);
+}
+function recentContext(){
+ return state.currentMessages.slice(-8,-1).filter(item=>item.role==="user"||item.role==="assistant")
+  .map(item=>(item.role==="user"?"Пользователь: ":"SpaceMAZ: ")+String(item.text||"").slice(0,700))
+  .join("\n");
 }
 async function ask(query,forceSearch=false){
  const text=String(query||"").trim();if(!text||state.busy)return;
@@ -240,19 +262,21 @@ async function ask(query,forceSearch=false){
   if(await handleMemoryCommand(text)){
    $("#statusText").textContent=t("ready");$("#orb").className="orb";return;
   }
+  const context=recentContext();
+  const contextualQuery=[context,text].filter(Boolean).join("\n");
   const shouldSearch=detectSearch(text,classification.intent,forceSearch);
   let sources=[];
   if(shouldSearch){
    $("#orb").className="orb searching";$("#statusText").textContent=t("search");$("#progress").style.width="38%";
-   try{sources=await searchWeb(text);$("#progress").style.width="72%";}
+   try{sources=await searchWeb((context&&text.split(/\s+/u).length<=5)?contextualQuery:text);$("#progress").style.width="72%";}
    catch(error){console.warn(error);const reply=state.language==="ru"?"Поиск сейчас не сработал. Возможно, сервис ограничил запрос или нет соединения. Могу продолжить по локальной базе, но свежие сведения не подтверждены.":"Web search did not complete. The local knowledge base can still be used, but current facts are not verified.";appendMessage("assistant",reply);return}
   }
-  const localRecords=await findKnowledge(text);
+  const localRecords=await findKnowledge(contextualQuery);
   const attached=state.attached?.text||"";
-  const answer=createAnswer({model:state.model,query:text,records:localRecords,memories:state.memories,attachment:attached,mode:state.mode,preferredLanguage:preferred});
+  const answer=createAnswer({model:state.model,query:text,records:localRecords,memories:state.memories,attachment:attached,mode:state.mode,preferredLanguage:preferred,context});
   let finalText=answer.text;
   if(shouldSearch){
-   finalText=searchReply(sources,answer.language);
+   finalText=searchReply(sources,answer.language,text);
    if(localRecords.length)finalText+="\n\nЛокальная база также содержит материал по теме: "+localRecords[0].title+".";
   } else if(answer.intent==="summarize"&&attached){
    finalText=answer.text;
@@ -260,7 +284,7 @@ async function ask(query,forceSearch=false){
    const extracted=extractiveSummary(attached);
    finalText=answer.language==="ru"?"Я выделил основные предложения из файла:\n\n"+extracted:extracted;
   }
-  appendMessage("assistant",finalText,{sources,confidence:answer.confidence,knowledge:localRecords.map(x=>x.id)});
+  appendMessage("assistant",finalText,{sources,confidence:answer.confidence,knowledge:localRecords.map(x=>x.id),question:text});
   $("#statusText").textContent=t("ready");
   if(state.language==="ru"&&answer.confidence<.5)$("#statusText").textContent="Ответ ограничен локальными знаниями";
  }catch(error){
