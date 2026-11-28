@@ -3,6 +3,9 @@
   "functions": {
     "api/ddg.py": {
       "maxDuration": 20
+    },
+    "api/research.py": {
+      "maxDuration": 20
     }
   }
 }
