@@ -70,11 +70,11 @@
   <div class="ai-panel-top"><span class="ai-live-dot" id="llmDot"></span><h3>Генеративный ИИ на устройстве</h3></div>
   <p id="llmStatus">Локальная LLM не подключена. Настрой её один раз на компьютере.</p>
   <label class="ai-label" for="llmModel">Локальная модель</label>
-  <select class="field" id="llmModel" aria-label="Локальная модель"><option value="spacemaz:latest">SpaceMAZ · Qwen3 4B</option></select>
+  <select class="field" id="llmModel" aria-label="Локальная модель"><option value="spacemaz:latest">SpaceMAZ · Qwen3.5 4B</option></select>
   <div class="ai-actions"><button class="btn primary" id="connectLLM">Подключить локальный ИИ</button><button class="btn" id="refreshLLM">Обновить</button></div>
-  <p class="ai-help">После подключения ответы генерируются локально и поступают в чат по мере генерации. На этом компьютере должен работать Ollama и установленная модель.</p>
-  <a class="ai-setup-link" href="https://raw.githubusercontent.com/Mehdipro34/SpaceMAZ-AI/main/Start-SpaceMAZ.ps1" target="_blank" rel="noopener noreferrer">Скачать установщик SpaceMAZ для Windows ↗</a>
-  <p class="ai-help">Первичная настройка скачает один раз около 2,5 ГБ весов Qwen3 4B. Повторно модель скачивать не нужно.</p>
+  <p class="ai-help">После подключения ответы генерируются локальной языковой моделью и поступают в чат по мере генерации. На компьютере должен работать Ollama и должна быть установлена выбранная модель. При первом подключении Chrome может запросить разрешение на доступ к локальному сервису 127.0.0.1 — разреши его для этого сайта.</p>
+  <a class="ai-setup-link" href="https://raw.githubusercontent.com/Mehdipro34/SpaceMAZ-AI/main/Start-SpaceMAZ.ps1" target="_blank" rel="noopener noreferrer">Настроить SpaceMAZ на Windows ↗</a>
+  <p class="ai-help">Первичная настройка один раз загрузит выбранные веса Qwen3.5: 4B — около 3,3–4,0 ГБ, 2B — около 2,7–3,1 ГБ, 0.8B — около 1,2–1,3 ГБ. После этого модель хранится на твоём компьютере.</p>
  </div>
  <div class="panel"><h3>Собственная модель</h3><p id="modelStatus">Обучаю нейронное ядро…</p><p>Параметры: <b id="modelParameters">0</b></p><p>Обучающие примеры: <b id="trainingCount">0</b></p></div>
  <div class="panel"><h3>Локальные данные</h3><p>История, память, учебные сигналы и импортированные знания хранятся в IndexedDB браузера.</p><button class="btn" id="downloadChat">Скачать текущий диалог</button></div>
