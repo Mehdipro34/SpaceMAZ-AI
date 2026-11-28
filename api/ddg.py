@@ -168,7 +168,7 @@ class handler(BaseHTTPRequestHandler):
 
         client_ip = (self.headers.get("x-forwarded-for") or self.client_address[0] or "unknown").split(",")[0].strip()
         now = time.monotonic()
-        key = client_ip + ":" + mode + ":" + query.casefold()
+        key = client_ip + ":" + mode + ":" + region + ":" + (timelimit or "all") + ":" + str(maximum) + ":" + query.casefold()
         with _LOCK:
             bucket = _BUCKETS.get(client_ip, [])
             bucket = [stamp for stamp in bucket if now - stamp < _LIMIT_WINDOW]
