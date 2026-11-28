@@ -29,6 +29,10 @@
 @media(max-width:850px){.app{grid-template-columns:205px minmax(0,1fr)}}@media(max-width:660px){.app{display:block;padding-bottom:58px}.sidebar{display:none}.main{height:auto;min-height:calc(100vh - 58px);max-height:none;overflow:visible}.top{height:53px;padding:0 12px}.chat-inner{padding:10px 12px;min-height:calc(100vh - 111px)}.hero{padding:1vh 0 5px}.orbwrap{height:55px;width:55px;margin-bottom:6px}.orb{width:40px;height:40px}.hero h1{font-size:26px}.hero p{font-size:10px}.modes{margin:8px}.mode{font-size:9px;padding:7px 9px}.messages{min-height:190px}.msg{max-width:95%}.bubble{font-size:12px;padding:10px 12px}.page{padding:18px 13px}.mobile{display:flex;position:fixed;z-index:20;bottom:0;left:0;right:0;justify-content:space-around;padding:6px 3px calc(6px + env(safe-area-inset-bottom));background:#0b0e1df2;border-top:1px solid var(--line)}.mobile button{border:0;background:none;color:var(--sub);font-size:9px;display:grid;justify-items:center;gap:2px;min-width:48px}.mobile button span{font-size:16px}.mobile button.active{color:var(--cyan)}.language{max-width:104px}}
 .ai-panel-top{display:flex;align-items:center;gap:8px}.ai-panel-top h3{margin:0}.ai-live-dot{width:8px;height:8px;border-radius:50%;background:#858ba8;box-shadow:0 0 0 3px #858ba81b}.ai-live-dot.ready{background:#90dfac;box-shadow:0 0 0 3px #90dfac20}.ai-label{display:block;font-size:9px;color:var(--sub);margin:10px 0 5px}.ai-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}.ai-help{font-size:9px!important;color:var(--sub)!important;line-height:1.55!important}.ai-setup-link{display:inline-block;font-size:10px;margin:5px 0 2px;color:var(--cyan)}.bubble p{margin:0 0 8px}.bubble p:last-child{margin-bottom:0}.bubble ol,.bubble ul{margin:4px 0 9px;padding-left:22px}.bubble li{margin:4px 0}.bubble strong{font-weight:750}.bubble a{color:var(--cyan);overflow-wrap:anywhere}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+.setup-banner{display:flex;align-items:center;gap:10px;padding:10px 12px;margin:3px 0 8px;border:1px solid #65dce638;background:#65dce60b;border-radius:12px}
+.setup-banner[hidden]{display:none!important}.setup-banner-copy{flex:1;min-width:0}.setup-banner b{font-size:10px;color:#e6fbff}.setup-banner p{margin:4px 0 0;color:var(--muted);font-size:9px;line-height:1.5}.setup-banner .btn{white-space:nowrap}
+@media(max-width:660px){.setup-banner{align-items:flex-start;gap:7px;padding:9px}.setup-banner .btn{font-size:9px;padding:8px}}
 </style>
 </head><body>
 <div class="app">
@@ -45,6 +49,7 @@
 <section class="view active" data-view="chat"><div class="chat-inner">
  <div class="hero"><div class="orbwrap"><div class="orb" id="orb"></div></div><div class="eyebrow">YOUR PRIVATE THINKING SPACE</div><h1>Думай свободно.</h1><p>Задавай вопросы обычными словами. Подключи настоящую генеративную модель SpaceMAZ, чтобы вести свободный диалог, разбирать вопросы и использовать твою локальную базу знаний.</p></div>
  <div class="modes"><button class="mode active" data-mode="study">Учёба</button><button class="mode" data-mode="business">Бизнес</button><button class="mode" data-mode="thoughts">Мысли</button></div>
+ <div class="setup-banner" id="setupBanner" hidden><div class="setup-banner-copy"><b>Полный генеративный ИИ ещё не подключён</b><p>Сейчас работает базовый режим. Подключи локальную модель в настройках, чтобы SpaceMAZ мог вести свободный диалог.</p></div><button class="btn primary" id="openAISettings">Подключить</button></div>
  <div class="messages" id="messages" aria-live="polite"><div class="empty" id="emptyState"><b>Начни разговор</b>Базовые знания, история и память остаются на этом устройстве.</div></div>
  <div class="suggestions" id="suggestions"><button class="suggestion">Объясни простыми словами, что такое инфляция</button><button class="suggestion">Составь план подготовки к экзамену</button><button class="suggestion">Помоги проверить бизнес-идею</button></div>
  <div class="composer"><div class="attachment" id="attachment" hidden><span id="attachmentName"></span><button id="removeAttachment">Убрать</button></div>
@@ -81,6 +86,6 @@
  <div class="panel"><h3>Приватность</h3><p>При подключённой локальной LLM текст диалога обрабатывается на этом компьютере. Для поиска в интернете поисковому сервису отправляется отдельный запрос. Голосовое распознавание зависит от браузера.</p></div>
 </aside></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="/assets/js/app.js"></script>
+<script type="module" src="/assets/js/app.js?v=20261128-fix1"></script>
 <script>if('serviceWorker' in navigator && location.protocol.startsWith('http'))addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));</script>
 </body></html>
