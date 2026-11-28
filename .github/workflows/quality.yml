@@ -25,7 +25,7 @@ jobs:
           node --check brain/space_maz_model.js
           node --check brain/response_engine.js
       - name: Check local corpus builder syntax
-        run: python -m py_compile scripts/build_local_knowledge.py
+        run: python -m py_compile scripts/build_local_knowledge.py api/ddg.py api/research.py
       - name: Validate knowledge JSON
         run: node scripts/validate_kb.mjs
       - name: Run project tests
