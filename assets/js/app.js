@@ -157,7 +157,7 @@ function renderMessage(message){
   const copy=document.createElement("button");copy.textContent="Копировать";copy.onclick=()=>navigator.clipboard?.writeText(message.text).then(()=>toast("Скопировано")).catch(()=>toast("Не удалось скопировать"));
   const speak=document.createElement("button");speak.textContent="Озвучить";speak.onclick=()=>speakText(message.text);
   const up=document.createElement("button");up.textContent="Полезно";up.onclick=()=>trainFromFeedback(message.text,true);
-  const down=document.createElement("button");down.textContent="Исправить";down.onclick=()=>trainFromFeedback(message.text,false);
+  const down=document.createElement("button");down.textContent="Исправить";down.onclick=()=>{const correct=prompt("Что было неверно? Напиши правильный факт или уточнение.");if(correct&&correct.trim()){appendMessage("user","Исправление: "+correct.trim());toast("Исправление сохранено в диалоге. После подготовки разметки оно станет учебным примером.")}};
   actions.append(copy,speak,up,down);article.append(actions);
  }
  root.append(article);root.scrollTop=root.scrollHeight;
@@ -167,10 +167,10 @@ async function trainFromFeedback(answer,positive){
  const original=state.currentMessages[state.currentMessages.length-2]?.text||"";
  if(!original){toast("Нет вопроса для обучения");return}
  const id=crypto.randomUUID();
- await putOne("training",{id,text:original,intent:positive?state.lastIntent:"general",lang:state.lastLanguage,feedback:positive?"positive":"correction",createdAt:new Date().toISOString()});
+ await putOne("training",{id,text:original,intent:state.lastIntent||"general",lang:state.lastLanguage,feedback:positive?"positive":"needs_review",createdAt:new Date().toISOString()});
  const rows=await getAll("training");
  const weights=state.model.train(rows);
- await putOne("meta",{key:"model",value:state.model.getWeights()});
+ await putOne("meta",{key:"model",value:state.model.weights});
  $("#modelStatus").textContent="Ядро переобучено на "+weights.examples+" примерах";
  toast("Учебный сигнал сохранён локально. Он помогает маршрутизации, а не обучает генерацию текста.");
 }
@@ -182,11 +182,11 @@ async function addMemory(text,category="other"){
 }
 async function handleMemoryCommand(query){
  const remember=query.match(/(?:запомни(?:,?\s+что)?|remember(?:\s+that)?|yadda saxla(?: ki)?|hatırla ki|merke dir dass|souviens.toi que|recuerda que|lembre que|ricorda che)\s+(.+)/i);
- if(remember){await addMemory(remember[1],"manual");return true}
+ if(remember){await addMemory(remember[1],"manual");appendMessage("assistant","Сохранил эту заметку в памяти на данном устройстве. Ты можешь удалить её в любой момент в разделе «Моя память».");return true}
  const forget=query.match(/(?:забудь|forget|unut|vergiss|oublie|olvida|esquece|dimentica)\s+(.+)/i);
  if(forget){
   const needle=forget[1].toLowerCase();const match=state.memories.find(x=>x.text.toLowerCase().includes(needle));
-  if(match){const tx=state.db.transaction("memories","readwrite");tx.objectStore("memories").delete(match.id);await transactionDone(tx);state.memories=await getAll("memories");renderMemory();toast("Удалено из локальной памяти");return true}
+  if(match){const tx=state.db.transaction("memories","readwrite");tx.objectStore("memories").delete(match.id);await transactionDone(tx);state.memories=await getAll("memories");renderMemory();toast("Удалено из локальной памяти");appendMessage("assistant","Удалил совпадающую заметку из локальной памяти.");return true}
   appendMessage("assistant","Не нашёл совпадающую заметку. Открой раздел памяти, чтобы просмотреть все записи.");return true;
  }
  return false;
