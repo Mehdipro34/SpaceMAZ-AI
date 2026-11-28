@@ -48,8 +48,10 @@ async function main() {
     if (!completed.has(key)) jobs.push({ key, group, topic, lang });
   }
   let added = 0;
+  let processed = 0;
   for (const job of jobs) {
-    if (added >= MAX_PAGES) break;
+    if (processed >= MAX_PAGES) break;
+    processed++;
     try {
       const searchUrl = "https://" + job.lang + ".wikipedia.org/w/api.php?action=query&list=search&srsearch=" + encodeURIComponent(job.topic) + "&srlimit=1&format=json&utf8=1";
       const searchData = await fetchJson(searchUrl);
@@ -80,7 +82,7 @@ async function main() {
       });
       completed.add(job.key);
       added++;
-      if (added % 10 === 0) {
+      if (processed % 10 === 0) {
         await saveJson(OUT, [...pages.values()]);
         await saveJson(CHECKPOINT, { completed: [...completed], updatedAt: new Date().toISOString() });
         process.stdout.write("Saved " + pages.size + " entries; added this run " + added + "\n");
