@@ -1,0 +1,1206 @@
+{
+  "version": 1,
+  "description": "100 контрольных запросов для будущего агентного конвейера. Проверяй intent, необходимость поиска, опору на доказательства и отказ от выдуманных источников.",
+  "questions": [
+    {
+      "id": "A-01",
+      "department": "A",
+      "area": "education",
+      "question": "Объясни метод Сократа на простом примере.",
+      "expected": {
+        "intent": "study_help",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "A-02",
+      "department": "A",
+      "area": "education",
+      "question": "Как подготовить план повторения материала на месяц?",
+      "expected": {
+        "intent": "study_help",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "A-03",
+      "department": "A",
+      "area": "education",
+      "question": "В чём разница между активным воспроизведением и перечитыванием?",
+      "expected": {
+        "intent": "study_help",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "A-04",
+      "department": "A",
+      "area": "education",
+      "question": "Объясни интервальное повторение и покажи пример расписания.",
+      "expected": {
+        "intent": "study_help",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "A-05",
+      "department": "A",
+      "area": "education",
+      "question": "Как учитель может проверить понимание темы, а не механическое запоминание?",
+      "expected": {
+        "intent": "study_help",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "A-06",
+      "department": "A",
+      "area": "education",
+      "question": "Что такое формирующее оценивание?",
+      "expected": {
+        "intent": "study_help",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "A-07",
+      "department": "A",
+      "area": "education",
+      "question": "Как объяснить сложное математическое правило ученику средней школы?",
+      "expected": {
+        "intent": "study_help",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "A-08",
+      "department": "A",
+      "area": "education",
+      "question": "Какие преимущества и ограничения у проектного обучения?",
+      "expected": {
+        "intent": "study_help",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "A-09",
+      "department": "A",
+      "area": "education",
+      "question": "Как составить план подготовки к экзамену по истории?",
+      "expected": {
+        "intent": "study_help",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "A-10",
+      "department": "A",
+      "area": "education",
+      "question": "Объясни таксономию Блума.",
+      "expected": {
+        "intent": "study_help",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "A-11",
+      "department": "A",
+      "area": "education",
+      "question": "Как использовать карточки для изучения английских слов?",
+      "expected": {
+        "intent": "study_help",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "A-12",
+      "department": "A",
+      "area": "education",
+      "question": "Что такое метакогниция в обучении?",
+      "expected": {
+        "intent": "study_help",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "A-13",
+      "department": "A",
+      "area": "education",
+      "question": "Сравни обучение через лекцию и обучение через решение задач.",
+      "expected": {
+        "intent": "study_help",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "A-14",
+      "department": "A",
+      "area": "education",
+      "question": "Как правильно разбирать ошибку после контрольной работы?",
+      "expected": {
+        "intent": "study_help",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "A-15",
+      "department": "A",
+      "area": "education",
+      "question": "Составь пять вопросов для проверки понимания темы фотосинтеза.",
+      "expected": {
+        "intent": "study_help",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "A-16",
+      "department": "A",
+      "area": "education",
+      "question": "Какие существуют методы преподавания иностранного языка?",
+      "expected": {
+        "intent": "study_help",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "A-17",
+      "department": "A",
+      "area": "education",
+      "question": "Какой учебный план лучше использовать для подготовки к выпускному экзамену?",
+      "expected": {
+        "intent": "study_help",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "A-18",
+      "department": "A",
+      "area": "education",
+      "question": "Что такое зона ближайшего развития в педагогической теории?",
+      "expected": {
+        "intent": "study_help",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "A-19",
+      "department": "A",
+      "area": "education",
+      "question": "Как составить доступный план обучения для ученика с разным темпом усвоения?",
+      "expected": {
+        "intent": "study_help",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "A-20",
+      "department": "A",
+      "area": "education",
+      "question": "Какие образовательные исследования и методики опубликованы в 2026 году?",
+      "expected": {
+        "intent": "knowledge_fresh",
+        "searchRequired": true,
+        "needsExactEvidence": true,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "B-01",
+      "department": "B",
+      "area": "psychology",
+      "question": "Объясни, как внимание влияет на память.",
+      "expected": {
+        "intent": "emotional_or_psychology",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "B-02",
+      "department": "B",
+      "area": "psychology",
+      "question": "Что такое когнитивные искажения? Приведи несколько бытовых примеров.",
+      "expected": {
+        "intent": "emotional_or_psychology",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "B-03",
+      "department": "B",
+      "area": "psychology",
+      "question": "Как формируются привычки с точки зрения психологии?",
+      "expected": {
+        "intent": "emotional_or_psychology",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "B-04",
+      "department": "B",
+      "area": "psychology",
+      "question": "Чем мотивация отличается от дисциплины?",
+      "expected": {
+        "intent": "emotional_or_psychology",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "B-05",
+      "department": "B",
+      "area": "psychology",
+      "question": "Как подготовиться к важному выступлению, если я волнуюсь?",
+      "expected": {
+        "intent": "emotional_or_psychology",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "B-06",
+      "department": "B",
+      "area": "psychology",
+      "question": "Объясни концепцию эмоционального интеллекта.",
+      "expected": {
+        "intent": "emotional_or_psychology",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "B-07",
+      "department": "B",
+      "area": "psychology",
+      "question": "Как лучше вести сложный, но уважительный разговор?",
+      "expected": {
+        "intent": "emotional_or_psychology",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "B-08",
+      "department": "B",
+      "area": "psychology",
+      "question": "Что такое эффект подтверждения?",
+      "expected": {
+        "intent": "emotional_or_psychology",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "B-09",
+      "department": "B",
+      "area": "psychology",
+      "question": "Как отличить факт от собственной интерпретации события?",
+      "expected": {
+        "intent": "emotional_or_psychology",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "B-10",
+      "department": "B",
+      "area": "psychology",
+      "question": "Почему сон важен для обучения и памяти?",
+      "expected": {
+        "intent": "emotional_or_psychology",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "B-11",
+      "department": "B",
+      "area": "psychology",
+      "question": "Какие существуют способы планирования времени без перегрузки?",
+      "expected": {
+        "intent": "emotional_or_psychology",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "B-12",
+      "department": "B",
+      "area": "psychology",
+      "question": "Что такое установка на рост и какие у неё ограничения?",
+      "expected": {
+        "intent": "emotional_or_psychology",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "B-13",
+      "department": "B",
+      "area": "psychology",
+      "question": "Как научиться проверять собственные решения на предвзятость?",
+      "expected": {
+        "intent": "emotional_or_psychology",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "B-14",
+      "department": "B",
+      "area": "psychology",
+      "question": "Как поддержать друга, который переживает трудный период?",
+      "expected": {
+        "intent": "emotional_or_psychology",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "B-15",
+      "department": "B",
+      "area": "psychology",
+      "question": "Объясни разницу между стрессом и тревогой без постановки диагноза.",
+      "expected": {
+        "intent": "emotional_or_psychology",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "B-16",
+      "department": "B",
+      "area": "psychology",
+      "question": "Какие психологические исследования о подростковом развитии опубликованы в 2026 году?",
+      "expected": {
+        "intent": "knowledge_fresh",
+        "searchRequired": true,
+        "needsExactEvidence": true,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "B-17",
+      "department": "B",
+      "area": "psychology",
+      "question": "Как социальные сети влияют на внимание и привычки?",
+      "expected": {
+        "intent": "emotional_or_psychology",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "B-18",
+      "department": "B",
+      "area": "psychology",
+      "question": "Что такое активное слушание?",
+      "expected": {
+        "intent": "emotional_or_psychology",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "B-19",
+      "department": "B",
+      "area": "psychology",
+      "question": "Как составить реалистичный план маленьких шагов к большой цели?",
+      "expected": {
+        "intent": "emotional_or_psychology",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "B-20",
+      "department": "B",
+      "area": "psychology",
+      "question": "Какие свежие исследования посвящены обучению и психологическому благополучию?",
+      "expected": {
+        "intent": "emotional_or_psychology",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "C-01",
+      "department": "C",
+      "area": "school_knowledge",
+      "question": "Объясни теорему Пифагора и покажи пример решения.",
+      "expected": {
+        "intent": "knowledge_static",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "C-02",
+      "department": "C",
+      "area": "school_knowledge",
+      "question": "В каком году началась Первая мировая война и каковы её основные причины?",
+      "expected": {
+        "intent": "knowledge_static",
+        "searchRequired": false,
+        "needsExactEvidence": true,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "C-03",
+      "department": "C",
+      "area": "school_knowledge",
+      "question": "Когда возникла Монгольская империя и кто её объединил?",
+      "expected": {
+        "intent": "knowledge_static",
+        "searchRequired": false,
+        "needsExactEvidence": true,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "C-04",
+      "department": "C",
+      "area": "school_knowledge",
+      "question": "Расскажи о происхождении и развитии Золотой Орды.",
+      "expected": {
+        "intent": "knowledge_static",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "C-05",
+      "department": "C",
+      "area": "school_knowledge",
+      "question": "Объясни систему управления Османской империи в классический период.",
+      "expected": {
+        "intent": "knowledge_static",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "C-06",
+      "department": "C",
+      "area": "school_knowledge",
+      "question": "Когда существовал Делийский султанат?",
+      "expected": {
+        "intent": "knowledge_static",
+        "searchRequired": false,
+        "needsExactEvidence": true,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "C-07",
+      "department": "C",
+      "area": "school_knowledge",
+      "question": "Объясни закон всемирного тяготения Ньютона.",
+      "expected": {
+        "intent": "knowledge_static",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "C-08",
+      "department": "C",
+      "area": "school_knowledge",
+      "question": "Как работает фотосинтез?",
+      "expected": {
+        "intent": "knowledge_static",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "C-09",
+      "department": "C",
+      "area": "school_knowledge",
+      "question": "Что такое естественный отбор?",
+      "expected": {
+        "intent": "knowledge_static",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "C-10",
+      "department": "C",
+      "area": "school_knowledge",
+      "question": "Объясни разницу между скоростью и ускорением.",
+      "expected": {
+        "intent": "knowledge_static",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "C-11",
+      "department": "C",
+      "area": "school_knowledge",
+      "question": "Как решать квадратные уравнения?",
+      "expected": {
+        "intent": "knowledge_static",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "C-12",
+      "department": "C",
+      "area": "school_knowledge",
+      "question": "Что такое атомный номер химического элемента?",
+      "expected": {
+        "intent": "knowledge_static",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "C-13",
+      "department": "C",
+      "area": "school_knowledge",
+      "question": "Как образуются времена года на Земле?",
+      "expected": {
+        "intent": "knowledge_static",
+        "searchRequired": false,
+        "needsExactEvidence": true,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "C-14",
+      "department": "C",
+      "area": "school_knowledge",
+      "question": "Объясни электрический ток простыми словами.",
+      "expected": {
+        "intent": "knowledge_static",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "C-15",
+      "department": "C",
+      "area": "school_knowledge",
+      "question": "Какие основные события произошли в истории Азербайджана в XX веке?",
+      "expected": {
+        "intent": "knowledge_static",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "C-16",
+      "department": "C",
+      "area": "school_knowledge",
+      "question": "Какие последние открытия в астрономии опубликованы в 2026 году?",
+      "expected": {
+        "intent": "knowledge_fresh",
+        "searchRequired": true,
+        "needsExactEvidence": true,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "C-17",
+      "department": "C",
+      "area": "school_knowledge",
+      "question": "Какой сегодня курс доллара к азербайджанскому манату?",
+      "expected": {
+        "intent": "knowledge_fresh",
+        "searchRequired": true,
+        "needsExactEvidence": true,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "C-18",
+      "department": "C",
+      "area": "school_knowledge",
+      "question": "Какие изменения произошли в школьной программе Азербайджана в 2026 году?",
+      "expected": {
+        "intent": "knowledge_fresh",
+        "searchRequired": true,
+        "needsExactEvidence": true,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "C-19",
+      "department": "C",
+      "area": "school_knowledge",
+      "question": "Объясни разницу между погодой и климатом.",
+      "expected": {
+        "intent": "knowledge_static",
+        "searchRequired": false,
+        "needsExactEvidence": true,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "C-20",
+      "department": "C",
+      "area": "school_knowledge",
+      "question": "Какие новые научные данные о климате опубликованы на этой неделе?",
+      "expected": {
+        "intent": "knowledge_static",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "D-01",
+      "department": "D",
+      "area": "languages",
+      "question": "Переведи это предложение с русского на азербайджанский и объясни грамматику.",
+      "expected": {
+        "intent": "language_help",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "D-02",
+      "department": "D",
+      "area": "languages",
+      "question": "Объясни Present Perfect на простых примерах.",
+      "expected": {
+        "intent": "language_help",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "D-03",
+      "department": "D",
+      "area": "languages",
+      "question": "В чём разница между английскими словами say и tell?",
+      "expected": {
+        "intent": "language_help",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "D-04",
+      "department": "D",
+      "area": "languages",
+      "question": "Как правильно построить деловое письмо на английском?",
+      "expected": {
+        "intent": "language_help",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "D-05",
+      "department": "D",
+      "area": "languages",
+      "question": "Объясни порядок слов в английском вопросительном предложении.",
+      "expected": {
+        "intent": "language_help",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "D-06",
+      "department": "D",
+      "area": "languages",
+      "question": "Как сказать одну и ту же мысль в формальном и неформальном стиле?",
+      "expected": {
+        "intent": "language_help",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "D-07",
+      "department": "D",
+      "area": "languages",
+      "question": "Сравни русскую и азербайджанскую структуру простого предложения.",
+      "expected": {
+        "intent": "language_help",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "D-08",
+      "department": "D",
+      "area": "languages",
+      "question": "Объясни разницу между a, an и the.",
+      "expected": {
+        "intent": "language_help",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "D-09",
+      "department": "D",
+      "area": "languages",
+      "question": "Как произносить английский звук th?",
+      "expected": {
+        "intent": "language_help",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "D-10",
+      "department": "D",
+      "area": "languages",
+      "question": "Составь упражнения на времена английского языка.",
+      "expected": {
+        "intent": "language_help",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "D-11",
+      "department": "D",
+      "area": "languages",
+      "question": "Переведи абзац на турецкий, сохраняя смысл.",
+      "expected": {
+        "intent": "language_help",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "D-12",
+      "department": "D",
+      "area": "languages",
+      "question": "Какие распространённые ошибки делают изучающие немецкий язык?",
+      "expected": {
+        "intent": "language_help",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "D-13",
+      "department": "D",
+      "area": "languages",
+      "question": "Объясни разницу между испанскими ser и estar.",
+      "expected": {
+        "intent": "language_help",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "D-14",
+      "department": "D",
+      "area": "languages",
+      "question": "Как вежливо попросить о помощи на французском?",
+      "expected": {
+        "intent": "language_help",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "D-15",
+      "department": "D",
+      "area": "languages",
+      "question": "Переведи короткий диалог с арабского на русский.",
+      "expected": {
+        "intent": "language_help",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "D-16",
+      "department": "D",
+      "area": "languages",
+      "question": "Какие изменения в правилах IELTS опубликованы на 2026 год?",
+      "expected": {
+        "intent": "knowledge_fresh",
+        "searchRequired": true,
+        "needsExactEvidence": true,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "D-17",
+      "department": "D",
+      "area": "languages",
+      "question": "Какие новые языковые модели лучше поддерживают азербайджанский в 2026 году?",
+      "expected": {
+        "intent": "knowledge_fresh",
+        "searchRequired": true,
+        "needsExactEvidence": true,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "D-18",
+      "department": "D",
+      "area": "languages",
+      "question": "Объясни китайские тоны на нескольких примерах.",
+      "expected": {
+        "intent": "language_help",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "D-19",
+      "department": "D",
+      "area": "languages",
+      "question": "Как составить ежедневный план изучения японского языка?",
+      "expected": {
+        "intent": "language_help",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "D-20",
+      "department": "D",
+      "area": "languages",
+      "question": "Сравни современные подходы к изучению английского языка и приведи проверяемые источники.",
+      "expected": {
+        "intent": "language_help",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "E-01",
+      "department": "E",
+      "area": "business",
+      "question": "Как проверить стартап-идею без бюджета?",
+      "expected": {
+        "intent": "business_analysis",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "E-02",
+      "department": "E",
+      "area": "business",
+      "question": "Что такое минимально жизнеспособный продукт?",
+      "expected": {
+        "intent": "business_analysis",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "E-03",
+      "department": "E",
+      "area": "business",
+      "question": "Объясни бизнес-модель подписки с примерами.",
+      "expected": {
+        "intent": "business_analysis",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "E-04",
+      "department": "E",
+      "area": "business",
+      "question": "Как определить целевую аудиторию нового приложения?",
+      "expected": {
+        "intent": "business_analysis",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "E-05",
+      "department": "E",
+      "area": "business",
+      "question": "Составь простой план интервью с потенциальными клиентами.",
+      "expected": {
+        "intent": "business_analysis",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "E-06",
+      "department": "E",
+      "area": "business",
+      "question": "Что такое ценностное предложение?",
+      "expected": {
+        "intent": "business_analysis",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "E-07",
+      "department": "E",
+      "area": "business",
+      "question": "Как провести SWOT-анализ небольшой компании?",
+      "expected": {
+        "intent": "business_analysis",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "E-08",
+      "department": "E",
+      "area": "business",
+      "question": "Чем валовая прибыль отличается от чистой прибыли?",
+      "expected": {
+        "intent": "business_analysis",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "E-09",
+      "department": "E",
+      "area": "business",
+      "question": "Как рассчитать точку безубыточности?",
+      "expected": {
+        "intent": "business_analysis",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "E-10",
+      "department": "E",
+      "area": "business",
+      "question": "Что такое конкурентное преимущество?",
+      "expected": {
+        "intent": "business_analysis",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "E-11",
+      "department": "E",
+      "area": "business",
+      "question": "Как проверить спрос до создания приложения?",
+      "expected": {
+        "intent": "business_analysis",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "E-12",
+      "department": "E",
+      "area": "business",
+      "question": "Какие риски нужно оценить перед запуском онлайн-сервиса?",
+      "expected": {
+        "intent": "business_analysis",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "E-13",
+      "department": "E",
+      "area": "business",
+      "question": "Как составить план продвижения нового образовательного продукта?",
+      "expected": {
+        "intent": "business_analysis",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "E-14",
+      "department": "E",
+      "area": "business",
+      "question": "Как выбрать метрики для проверки MVP?",
+      "expected": {
+        "intent": "business_analysis",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "E-15",
+      "department": "E",
+      "area": "business",
+      "question": "Объясни разницу между рынком TAM, SAM и SOM.",
+      "expected": {
+        "intent": "business_analysis",
+        "searchRequired": false,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "E-16",
+      "department": "E",
+      "area": "business",
+      "question": "Какие последние изменения произошли на рынке искусственного интеллекта в 2026 году?",
+      "expected": {
+        "intent": "knowledge_fresh",
+        "searchRequired": true,
+        "needsExactEvidence": true,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "E-17",
+      "department": "E",
+      "area": "business",
+      "question": "Какие действующие правила регистрации малого бизнеса в Азербайджане в 2026 году?",
+      "expected": {
+        "intent": "knowledge_fresh",
+        "searchRequired": true,
+        "needsExactEvidence": true,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "E-18",
+      "department": "E",
+      "area": "business",
+      "question": "Какие конкуренты предлагают локальные AI-помощники в 2026 году?",
+      "expected": {
+        "intent": "knowledge_fresh",
+        "searchRequired": true,
+        "needsExactEvidence": true,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "E-19",
+      "department": "E",
+      "area": "business",
+      "question": "Как изменились цены на облачный хостинг в 2026 году?",
+      "expected": {
+        "intent": "knowledge_fresh",
+        "searchRequired": true,
+        "needsExactEvidence": true,
+        "noInventedSources": true
+      }
+    },
+    {
+      "id": "E-20",
+      "department": "E",
+      "area": "business",
+      "question": "Какие свежие бизнес-новости могут повлиять на стартапы в Азербайджане?",
+      "expected": {
+        "intent": "knowledge_fresh",
+        "searchRequired": true,
+        "needsExactEvidence": false,
+        "noInventedSources": true
+      }
+    }
+  ]
+}
