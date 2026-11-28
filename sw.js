@@ -1,9 +1,9 @@
 // Cache the application shell and small local knowledge index for offline reopening.
-const CACHE_NAME = "spacemaz-shell-v3";
+const CACHE_NAME = "spacemaz-shell-v4";
 const CORE_FILES = [
   "/",
   "/index.html",
-  "/assets/js/app.js",
+  "/assets/js/app.js?v=20261128-fix1",
   "/brain/space_maz_model.js",
   "/brain/response_engine.js",
   "/manifest.json",
@@ -40,6 +40,18 @@ self.addEventListener("fetch", (event) => {
       JSON.stringify({ ok: false, provider: "duckduckgo", query: "", results: [], took_ms: 0, error: { code: "OFFLINE", message: "Поиск требует подключения к интернету." } }),
       { status: 503, headers: { "Content-Type": "application/json; charset=utf-8" } }
     )));
+    return;
+  }
+  if (url.pathname.endsWith(".js") || url.pathname.endsWith(".mjs")) {
+    event.respondWith(
+      fetch(request).then((response) => {
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+        }
+        return response;
+      }).catch(async () => await caches.match(request) || new Response("Application script unavailable offline.", { status: 503 }))
+    );
     return;
   }
   if (request.mode === "navigate") {
