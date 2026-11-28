@@ -40,22 +40,24 @@ def _normalize(row):
     }
 
 def _search(query, mode, region, timelimit, maximum):
-    with ThreadPoolExecutor(max_workers=1) as pool:
-        if mode == "news":
-            future = pool.submit(lambda: DDGS().news(
-                query, region=region, safesearch="on",
-                timelimit=timelimit, max_results=maximum
-            ))
-        else:
-            future = pool.submit(lambda: DDGS().text(
-                query, region=region, safesearch="on",
-                timelimit=timelimit, max_results=maximum
-            ))
-        try:
-            raw = future.result(timeout=_TIMEOUT_SECONDS)
-        except FutureTimeout:
-            future.cancel()
-            raise TimeoutError("Поисковый сервис не ответил вовремя")
+    pool = ThreadPoolExecutor(max_workers=1)
+    if mode == "news":
+        future = pool.submit(lambda: DDGS().news(
+            query, region=region, safesearch="on",
+            timelimit=timelimit, max_results=maximum
+        ))
+    else:
+        future = pool.submit(lambda: DDGS().text(
+            query, region=region, safesearch="on",
+            timelimit=timelimit, max_results=maximum
+        ))
+    try:
+        raw = future.result(timeout=_TIMEOUT_SECONDS)
+    except FutureTimeout:
+        future.cancel()
+        raise TimeoutError("Поисковый сервис не ответил вовремя")
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
     results = []
     seen = set()
     for item in raw or []:
