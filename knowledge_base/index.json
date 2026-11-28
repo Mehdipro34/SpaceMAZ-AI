@@ -274,5 +274,425 @@
     ],
     "source_url": "https://en.wikipedia.org/wiki/Machine_learning",
     "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-021",
+    "title": "Квадратное уравнение",
+    "lang": "ru",
+    "dept": "Алгебра",
+    "subdept": "Математика",
+    "tags": [
+      "Алгебра",
+      "Математика",
+      "a ≠ 0"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/Quadratic_equation",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-022",
+    "title": "Обыкновенная дробь",
+    "lang": "ru",
+    "dept": "Математика",
+    "subdept": "Арифметика",
+    "tags": [
+      "Математика",
+      "Арифметика",
+      "числитель"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/Fraction",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-023",
+    "title": "Процент",
+    "lang": "ru",
+    "dept": "Математика",
+    "subdept": "Арифметика",
+    "tags": [
+      "Математика",
+      "Арифметика",
+      "p/100"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/Percentage",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-024",
+    "title": "Вероятность",
+    "lang": "ru",
+    "dept": "Математика",
+    "subdept": "Статистика",
+    "tags": [
+      "Математика",
+      "Статистика",
+      "случайное событие"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/Probability",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-025",
+    "title": "Среднее арифметическое",
+    "lang": "ru",
+    "dept": "Математика",
+    "subdept": "Статистика",
+    "tags": [
+      "Математика",
+      "Статистика",
+      "сумма"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/Arithmetic_mean",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-026",
+    "title": "Клетка",
+    "lang": "ru",
+    "dept": "Биологическая основа",
+    "subdept": "Биология",
+    "tags": [
+      "Биологическая основа",
+      "Биология",
+      "мембрана"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/Cell_(biology)",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-027",
+    "title": "ДНК",
+    "lang": "ru",
+    "dept": "Биология",
+    "subdept": "Генетика",
+    "tags": [
+      "Биология",
+      "Генетика",
+      "двойная спираль"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/DNA",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-028",
+    "title": "Экосистема",
+    "lang": "ru",
+    "dept": "Экология",
+    "subdept": "Биология",
+    "tags": [
+      "Экология",
+      "Биология",
+      "поток энергии"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/Ecosystem",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-029",
+    "title": "Круговорот воды",
+    "lang": "ru",
+    "dept": "Экология",
+    "subdept": "География",
+    "tags": [
+      "Экология",
+      "География",
+      "испарение"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/Water_cycle",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-030",
+    "title": "Солнечная система",
+    "lang": "ru",
+    "dept": "Астрономия",
+    "subdept": "Наука",
+    "tags": [
+      "Астрономия",
+      "Наука",
+      "восемь планет"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/Solar_System",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-031",
+    "title": "Вращение Земли",
+    "lang": "ru",
+    "dept": "География",
+    "subdept": "Наука",
+    "tags": [
+      "География",
+      "Наука",
+      "день и ночь"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/Earth%27s_rotation",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-032",
+    "title": "Климат и погода",
+    "lang": "ru",
+    "dept": "География",
+    "subdept": "Наука",
+    "tags": [
+      "География",
+      "Наука",
+      "многолетние наблюдения"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/Climate",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-033",
+    "title": "Инфляция",
+    "lang": "ru",
+    "dept": "Экономика",
+    "subdept": "Макроэкономика",
+    "tags": [
+      "Экономика",
+      "Макроэкономика",
+      "индекс потребительских цен"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/Inflation",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-034",
+    "title": "Валовой внутренний продукт",
+    "lang": "ru",
+    "dept": "Экономика",
+    "subdept": "Макроэкономика",
+    "tags": [
+      "Экономика",
+      "Макроэкономика",
+      "конечные товары и услуги"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/Gross_domestic_product",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-035",
+    "title": "Альтернативные издержки",
+    "lang": "ru",
+    "dept": "Экономика",
+    "subdept": "Микроэкономика",
+    "tags": [
+      "Экономика",
+      "Микроэкономика",
+      "упущенная возможность"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/Opportunity_cost",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-036",
+    "title": "Сложный процент",
+    "lang": "ru",
+    "dept": "Экономика",
+    "subdept": "Финансовая грамотность",
+    "tags": [
+      "Экономика",
+      "Финансовая грамотность",
+      "процент на процент"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/Compound_interest",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-037",
+    "title": "Бизнес-модель",
+    "lang": "ru",
+    "dept": "Бизнес",
+    "subdept": "Предпринимательство",
+    "tags": [
+      "Бизнес",
+      "Предпринимательство",
+      "ценность и доход"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/Business_model",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-038",
+    "title": "Исследование рынка",
+    "lang": "ru",
+    "dept": "Бизнес",
+    "subdept": "Маркетинг",
+    "tags": [
+      "Бизнес",
+      "Маркетинг",
+      "проверка спроса"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/Market_research",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-039",
+    "title": "Конкурентное преимущество",
+    "lang": "ru",
+    "dept": "Бизнес",
+    "subdept": "Стратегия",
+    "tags": [
+      "Бизнес",
+      "Стратегия",
+      "устойчивость"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/Competitive_advantage",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-040",
+    "title": "Алгоритмическая сложность",
+    "lang": "ru",
+    "dept": "Информатика",
+    "subdept": "Программирование",
+    "tags": [
+      "Информатика",
+      "Программирование",
+      "Big O"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/Time_complexity",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-041",
+    "title": "База данных",
+    "lang": "ru",
+    "dept": "Информатика",
+    "subdept": "Технологии",
+    "tags": [
+      "Информатика",
+      "Технологии",
+      "СУБД"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/Database",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-042",
+    "title": "Интернет и DNS",
+    "lang": "ru",
+    "dept": "Интернет",
+    "subdept": "Технологии",
+    "tags": [
+      "Интернет",
+      "Технологии",
+      "доменное имя"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/Domain_Name_System",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-043",
+    "title": "Шифрование",
+    "lang": "ru",
+    "dept": "Информатика",
+    "subdept": "Кибербезопасность",
+    "tags": [
+      "Информатика",
+      "Кибербезопасность",
+      "криптографический ключ"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/Encryption",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-044",
+    "title": "HTML",
+    "lang": "ru",
+    "dept": "Веб-разработка",
+    "subdept": "Технологии",
+    "tags": [
+      "Веб-разработка",
+      "Технологии",
+      "структура страницы"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/HTML",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-045",
+    "title": "CSS",
+    "lang": "ru",
+    "dept": "Веб-разработка",
+    "subdept": "Технологии",
+    "tags": [
+      "Веб-разработка",
+      "Технологии",
+      "стилизация"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/CSS",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-046",
+    "title": "JavaScript",
+    "lang": "ru",
+    "dept": "Программирование",
+    "subdept": "Технологии",
+    "tags": [
+      "Программирование",
+      "Технологии",
+      "асинхронность"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/JavaScript",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-047",
+    "title": "Критика источников",
+    "lang": "ru",
+    "dept": "Медиаграмотность",
+    "subdept": "Мышление",
+    "tags": [
+      "Медиаграмотность",
+      "Мышление",
+      "первичный источник"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/Source_criticism",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-048",
+    "title": "Причинность и корреляция",
+    "lang": "ru",
+    "dept": "Логика",
+    "subdept": "Мышление",
+    "tags": [
+      "Логика",
+      "Мышление",
+      "смешивающий фактор"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/Correlation_does_not_imply_causation",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-049",
+    "title": "Шёлковый путь",
+    "lang": "ru",
+    "dept": "История",
+    "subdept": "Всемирная история",
+    "tags": [
+      "История",
+      "Всемирная история",
+      "торговые сети"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/Silk_Road",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-050",
+    "title": "Аббасидский халифат",
+    "lang": "ru",
+    "dept": "История",
+    "subdept": "Всемирная история",
+    "tags": [
+      "История",
+      "Всемирная история",
+      "750 год"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/Abbasid_Caliphate",
+    "shard": "shards/core/ru-000.json"
   }
 ]
