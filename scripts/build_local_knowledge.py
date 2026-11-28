@@ -260,6 +260,52 @@ def source_host(wiki: str) -> tuple[str, str]:
     return wiki[:-len(suffix)], host
 
 
+CATEGORY_PREFIXES = [
+    "Category", "Категория", "Категорія", "Kateqoriya", "Kategori", "Kategorie",
+    "Catégorie", "Categoría", "Categoria", "فئة", "تصنيف", "श्रेणी", "分类", "カテゴリ", "분류"
+]
+
+TOPIC_RULES = [
+    ("history", ["history", "historical", "истори", "тарих", "tarix", "tarih", "historia", "histoire", "geschichte", "storia", "歴史", "역사", "历史"]),
+    ("mathematics", ["mathematics", "math", "математ", "riyaziyyat", "matematik", "matemáticas", "mathématiques", "mathematik", "数学", "수학"]),
+    ("physics", ["physics", "физик", "fizika", "fizik", "física", "physique", "physik", "物理", "물리"]),
+    ("chemistry", ["chemistry", "хими", "kimya", "química", "chimie", "chemie", "化学", "화학"]),
+    ("biology", ["biology", "биолог", "biologiya", "biyoloji", "biología", "biologie", "biologia", "生物", "생물"]),
+    ("geography", ["geography", "географ", "coğraf", "geografía", "géographie", "geographie", "地理", "지리"]),
+    ("economics", ["econom", "economy", "эконом", "iqtisad", "ekonomi", "economía", "économie", "wirtschaft", "経済", "경제"]),
+    ("computer_science", ["computer science", "informatics", "программ", "информат", "kompüter", "bilgisayar", "informática", "informatique", "informatik", "计算机", "컴퓨터"]),
+    ("education", ["education", "pedagog", "образован", "педагог", "təhsil", "eğitim", "educación", "éducation", "bildung", "教育", "교육"]),
+    ("psychology", ["psychology", "психолог", "psixolog", "psikoloji", "psicología", "psychologie", "心理", "심리"]),
+    ("language", ["language", "linguistic", "язык", "dil", "lingüística", "langue", "sprache", "linguaggio", "言語", "언어"]),
+    ("literature", ["literature", "novel", "poetry", "литератур", "ədəbiyyat", "edebiyat", "literatura", "littérature", "literatur", "文学", "문학"]),
+    ("medicine", ["medicine", "medical", "health", "медицин", "здоров", "səhiyyə", "sağlık", "medicina", "médecine", "medizin", "医学", "의학"]),
+]
+
+def classify_topic(title: str, categories: list[str]) -> tuple[str, str]:
+    text = " ".join([title, *categories]).casefold()
+    for department, needles in TOPIC_RULES:
+        for needle in needles:
+            if needle.casefold() in text:
+                return department, department
+    if categories:
+        first = re.sub(r"[_\s]+", "_", categories[0].strip().casefold())
+        return "general", first[:80] or "general"
+    return "general", "general"
+
+
+def extract_categories(wikitext: str) -> list[str]:
+    categories = []
+    for prefix in CATEGORY_PREFIXES:
+        pattern = r"\[\[" + re.escape(prefix) + r"\s*:\s*([^\]|]+)"
+        categories.extend(re.findall(pattern, wikitext, flags=re.I))
+    normalized = []
+    for item in categories:
+        value = re.sub(r"\s+", " ", item.replace("_", " ")).strip()
+        if value and value not in normalized:
+            normalized.append(value)
+    return normalized[:20]
+
+
 def extract_page(page: ET.Element, wiki: str, max_chars: int, min_chars: int) -> dict | None:
     values: dict[str, str] = {}
     for child in page:
@@ -286,6 +332,8 @@ def extract_page(page: ET.Element, wiki: str, max_chars: int, min_chars: int) ->
     if not title or not page_id or not wikitext:
         return None
 
+    categories = extract_categories(wikitext)
+    department, subdepartment = classify_topic(title, categories)
     text = clean_wikitext(wikitext, max_chars)
     if len(text) < min_chars:
         return None
@@ -306,8 +354,8 @@ def extract_page(page: ET.Element, wiki: str, max_chars: int, min_chars: int) ->
         "author": ["Wikimedia contributors"],
         "year": None,
         "lang": lang,
-        "dept": "general",
-        "subdept": wiki,
+        "dept": department,
+        "subdept": subdepartment,
         "type": "encyclopedia_article" if wiki.endswith("wiki") else "reference_text",
         "source": "wikimedia_content_file_export",
         "source_id": page_id,
@@ -317,7 +365,7 @@ def extract_page(page: ET.Element, wiki: str, max_chars: int, min_chars: int) ->
         "use_in_ai": "Retrieved reference text. Check the linked page, date, context and independent sources before treating claims as verified.",
         "modes": ["study", "news_business", "thoughts"],
         "related": [],
-        "tags": [wiki, *tags],
+        "tags": [wiki, *categories[:12], *tags],
         "verified": False,
         "source_url": url,
         "license": LICENSE_TEXT,
