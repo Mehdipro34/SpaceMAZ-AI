@@ -5,6 +5,7 @@ import threading
 from urllib.parse import urlparse, parse_qs
 from http.server import BaseHTTPRequestHandler
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeout
+from pathlib import Path
 
 try:
     from ddgs import DDGS
@@ -18,6 +19,31 @@ _LIMIT_WINDOW = 60
 _LIMIT_REQUESTS = 8
 _TIMEOUT_SECONDS = 10
 _CACHE_SECONDS = 90
+_TRUSTED_HIGH = {'who.int', 'un.org', 'reuters.com', 'apnews.com', 'bbc.com', 'nature.com', 'science.org', 'britannica.com', 'gov.az', 'president.az', 'e-qanun.az', 'stat.gov.az'}
+_TRUSTED_MEDIUM = {'wikipedia.org', 'ourworldindata.org', 'worldbank.org', 'imf.org', 'oecd.org', 'ec.europa.eu'}
+_BLOCKED = {'grokipedia.com'}
+try:
+    _domains = json.loads(Path('config/trusted_domains.json').read_text('utf-8'))
+    _TRUSTED_HIGH.update(_domains.get('high', []))
+    _TRUSTED_MEDIUM.update(_domains.get('medium', []))
+except Exception:
+    pass
+try:
+    _BLOCKED.update(json.loads(Path('config/blocked_domains.json').read_text('utf-8')))
+except Exception:
+    pass
+
+def _domain_trust(host):
+    host = host.lower().removeprefix('www.')
+    if any(host == d or host.endswith('.' + d) for d in _BLOCKED):
+        return 'blocked', 0
+    if host.endswith(('.gov', '.gov.uk', '.edu', '.edu.au', '.int', '.ac.uk')):
+        return 'high', 3
+    if any(host == d or host.endswith('.' + d) for d in _TRUSTED_HIGH):
+        return 'high', 3
+    if any(host == d or host.endswith('.' + d) for d in _TRUSTED_MEDIUM):
+        return 'medium', 2
+    return 'not_assessed', 1
 
 def _json_bytes(payload):
     return json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
@@ -31,12 +57,18 @@ def _normalize(row):
         return None
     if not title and not snippet:
         return None
+    reliability, rank = _domain_trust(parsed.hostname or parsed.netloc)
+    if reliability == "blocked":
+        return None
     return {
         "title": title[:300] or parsed.netloc,
         "url": url[:1800],
         "snippet": snippet[:1200],
         "publishedDate": row.get("date") or row.get("published") or None,
         "source": str(row.get("source") or parsed.netloc)[:180],
+        "domain": (parsed.hostname or parsed.netloc).lower().removeprefix("www."),
+        "reliability": reliability,
+        "_rank": rank,
     }
 
 def _search(query, mode, region, timelimit, maximum):
@@ -71,6 +103,9 @@ def _search(query, mode, region, timelimit, maximum):
         results.append(normalized)
         if len(results) >= maximum:
             break
+    results.sort(key=lambda item: item.get('_rank', 1), reverse=True)
+    for item in results:
+        item.pop('_rank', None)
     return results
 
 class handler(BaseHTTPRequestHandler):
