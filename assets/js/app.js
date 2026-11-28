@@ -99,7 +99,7 @@ async function importJsonl(file){
  const estimate=await navigator.storage?.estimate?.();
  const free=estimate&&estimate.quota&&estimate.usage!==undefined?estimate.quota-estimate.usage:null;
  if(free!==null&&free<file.size*1.15)throw new Error("В браузере может не хватить места. Освободи место или импортируй меньший файл.");
- await navigator.storage?.persist?.().catch(()=>false);
+ try{if(navigator.storage?.persist)await navigator.storage.persist()}catch(e){}
  const reader=file.stream().getReader(),decoder=new TextDecoder();
  let buffer="",batch=[],processed=0,errors=0,lastUi=0;
  const progress=$("#importProgress"),label=$("#importLabel");
@@ -356,7 +356,7 @@ function setupEvents(){
  $$("[data-mode]").forEach(b=>b.onclick=async()=>{state.mode=b.dataset.mode;$$("[data-mode]").forEach(x=>x.classList.toggle("active",x===b));await putOne("meta",{key:"profile",value:{language:state.language,mode:state.mode,theme:state.theme}})});
  $$("[data-view]").forEach(b=>b.onclick=()=>showView(b.dataset.view));
  $("#importKnowledge").onclick=()=>$("#knowledgeFile").click();
- $("#knowledgeFile").onchange=async e=>{try{await importJsonl(e.target.files?.[0])}catch(err){toast(err.message||"Не удалось импортировать файл")}finally{e.target.value=""}};
+ $("#knowledgeFile").onchange=async e=>{const files=[...(e.target.files||[])];try{for(let i=0;i<files.length;i++){if(files.length>1)$("#importLabel").textContent="Файл "+(i+1)+" из "+files.length+": "+files[i].name;await importJsonl(files[i])}toast("Импорт коллекции завершён")}catch(err){toast(err.message||"Не удалось импортировать файл")}finally{e.target.value=""}};
  $("#addMemory").onclick=async()=>{await addMemory($("#memoryInput").value);$("#memoryInput").value=""};
  $("#exportMemory").onclick=exportMemory;
  $("#clearMemory").onclick=async()=>{if(!confirm("Удалить все заметки из локальной памяти?"))return;const tx=state.db.transaction("memories","readwrite");tx.objectStore("memories").clear();await transactionDone(tx);state.memories=[];renderMemory()};
