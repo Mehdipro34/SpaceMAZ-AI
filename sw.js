@@ -1,8 +1,11 @@
 // Cache the application shell and small local knowledge index for offline reopening.
-const CACHE_NAME = "spacemaz-shell-v1";
+const CACHE_NAME = "spacemaz-shell-v2";
 const CORE_FILES = [
   "/",
   "/index.html",
+  "/assets/js/app.js",
+  "/brain/space_maz_model.js",
+  "/brain/response_engine.js",
   "/manifest.json",
   "/offline.html",
   "/icons/app.svg",
