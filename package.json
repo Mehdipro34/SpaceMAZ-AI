@@ -1,0 +1,17 @@
+{
+  "name": "spacemaz-ai",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Local-first multilingual AI assistant with web search and knowledge retrieval",
+  "scripts": {
+    "kb:build": "node scripts/build_kb.mjs",
+    "kb:validate": "node scripts/validate_kb.mjs",
+    "kb:stats": "node scripts/stats_kb.mjs",
+    "test": "node --test",
+    "eval:check": "node scripts/run_eval.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
