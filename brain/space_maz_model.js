@@ -287,10 +287,13 @@ export class SpaceMazModel{
   const prediction=this.predict(text),lang=this.detectLanguage(text,preferredLang);
   const q=String(text||"").toLowerCase();
   let intent=prediction.intent;
-  if(/запомни|забудь|что ты помнишь|remember|forget|yadda saxla|yaddaş/i.test(q))intent="memory";
-  else if(/сегодня|сейчас|последн|новост|курс|актуальн|today|latest|current|news|exchange rate|bugün|son xəb|aktual/i.test(q))intent="web_search";
-  else if(/^\s*\/(search|поиск|news)\b/i.test(q))intent="web_search";
-  else if(/^\s*\/(math|calc|счёт)\b/i.test(q))intent="math";
+  if(/запомни|забудь|что ты помнишь|remember|forget|yadda saxla|yaddaş|hatırla|merke dir|souviens.toi|recuerda|lembre|ricorda|تذكر|याद रखें|记住|覚えて|기억해/i.test(q))intent="memory";
+  else if(/сегодня|сейчас|последн|новост|курс|актуальн|today|latest|current|news|exchange rate|bugün|son xəb|aktual|heute|neueste|aujourd'hui|hoy|últimas noticias|hoje|oggi|今日|最新|최신|اليوم|आज/i.test(q))intent="web_search";
+  else if(/посчитай|вычисли|калькулятор|умножить|разделить|плюс|минус|calculate|compute|multiply|divided by|hesabla|riyazi|calcule|calcula|rechne|計算|계산|احسب/i.test(q)||/^\s*\/(math|calc|счёт)\b/i.test(q))intent="math";
+  else if(/переведи|перевод|translate|translation|tərcümə et|çevir|übersetze|traduis|traduce|traduza|traduci|ترجم|अनुवाद|翻译|翻訳|번역/i.test(q))intent="translate";
+  else if(/кратко|суммируй|резюме|summary|summarize|summarise|xülasə|özet|zusammenfassen|résume|resume|resumen|resuma|riassumi|لخص|सारांश|总结|要約|요약/i.test(q))intent="summarize";
+  else if(/план|расписание|подготов|study plan|schedule|plan my|tədris plan|çalışma planı|lernplan|plan d'étude|plan de estudio|plano de estudos|piano di studio|خطة|योजना|学习计划|学習計画|학습 계획/i.test(q))intent="study_plan";
+  else if(/бизнес|стартап|бизнес.?иде|business|startup|market research|biznes|iş fikri|geschäftsidee|idée commerciale|idea de negocio|ideia de negócio|idea imprenditoriale|مشروع|व्यवसाय|商业创意|ビジネス|사업 아이디어/i.test(q))intent="business";
   return {...prediction,intent,language:lang};
  }
 }
