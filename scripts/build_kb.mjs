@@ -9,7 +9,6 @@ const OUT = resolve(ROOT, "knowledge_base/articles.json");
 const CHECKPOINT = resolve(ROOT, "knowledge_base/checkpoint.json");
 const INDEX = resolve(ROOT, "knowledge_base/index.json");
 const GRAPH = resolve(ROOT, "knowledge_base/graph.json");
-const SHARDS_DIR = resolve(ROOT, "knowledge_base/shards");
 const USER_AGENT = "SpaceMAZ-AI-KnowledgeBuilder/1.0 (educational metadata and short summaries)";
 const MAX_PAGES = Number(process.argv.find((x) => x.startsWith("--max-pages="))?.split("=")[1] || 120);
 const DELAY_MS = Number(process.argv.find((x) => x.startsWith("--delay-ms="))?.split("=")[1] || 850);
@@ -58,6 +57,11 @@ async function main() {
       const hit = searchData?.query?.search?.[0];
       if (!hit?.title || !hit?.pageid) {
         completed.add(job.key);
+        await sleep(DELAY_MS);
+        if (processed % 10 === 0) {
+          await saveJson(OUT, [...pages.values()]);
+          await saveJson(CHECKPOINT, { completed: [...completed], updatedAt: new Date().toISOString() });
+        }
         continue;
       }
       const summaryUrl = "https://" + job.lang + ".wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(hit.title.replace(/ /g, "_"));
@@ -66,6 +70,11 @@ async function main() {
       const pageUrl = page.content_urls?.desktop?.page || ("https://" + job.lang + ".wikipedia.org/wiki/" + encodeURIComponent(hit.title.replace(/ /g, "_")));
       if (extract.length < 100) {
         completed.add(job.key);
+        await sleep(DELAY_MS);
+        if (processed % 10 === 0) {
+          await saveJson(OUT, [...pages.values()]);
+          await saveJson(CHECKPOINT, { completed: [...completed], updatedAt: new Date().toISOString() });
+        }
         continue;
       }
       const id = "WIKI-" + job.lang + "-" + hit.pageid;
@@ -82,13 +91,13 @@ async function main() {
       });
       completed.add(job.key);
       added++;
-      if (processed % 10 === 0) {
-        await saveJson(OUT, [...pages.values()]);
-        await saveJson(CHECKPOINT, { completed: [...completed], updatedAt: new Date().toISOString() });
-        process.stdout.write("Saved " + pages.size + " entries; added this run " + added + "\n");
-      }
     } catch (error) {
       process.stderr.write("Skipped " + job.lang + " / " + job.topic + ": " + error.message + "\n");
+    }
+    if (processed % 10 === 0) {
+      await saveJson(OUT, [...pages.values()]);
+      await saveJson(CHECKPOINT, { completed: [...completed], updatedAt: new Date().toISOString() });
+      process.stdout.write("Saved " + pages.size + " entries; added this run " + added + "\n");
     }
     await sleep(DELAY_MS);
   }
