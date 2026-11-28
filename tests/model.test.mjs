@@ -103,5 +103,5 @@ test("web research answer uses retrieved page text and keeps source numbering", 
 test("source synthesis provides localized Russian and Azerbaijani caveats", () => {
   const source = [{title:"Материал",content:"Исторический источник описывает развитие государства в течение нескольких столетий.",snippet:"Исторический источник"}];
   assert.match(synthesizeWebSources("история государства",source,"ru"),/Проверь даты/);
-  assert.match(synthesizeWebSources("dövlət tarixi",source,"az"),/Tarixləri/);
+  assert.match(synthesizeWebSources("история государства",source,"az"),/Tarixləri/);
 });
