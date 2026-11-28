@@ -130,7 +130,7 @@ if(state.theme==='light')document.body.classList.add('light');name(state.name);m
 (()=> {
 const $=s=>document.querySelector(s);
 const historyKey='spacemaz_conversation_v2';
-let engine=null, modelReady=false, busy=false, attachedText='', attachedName='', localKnowledge=null;
+let engine=null, modelReady=false, busy=false, attachedText='', attachedName='', localKnowledge=null, localShardCache={};
 let convo=[];
 try{convo=JSON.parse(localStorage.getItem(historyKey)||'[]');if(!Array.isArray(convo))convo=[]}catch{convo=[]}
 const status=document.createElement('div');status.id='aiStatus';status.textContent='ИИ не запущен · ответы ЛОКАЛЬНЫЙ ПОМОЩНИКа';$('.composer').prepend(status);
@@ -191,16 +191,41 @@ function languageInstruction(){
  return selected==='auto'?'Отвечай на языке последнего сообщения пользователя. Если он смешивает языки, используй преобладающий язык.':('Отвечай на '+(names[selected]||'языке пользователя')+'.');
 }
 async function retrieveLocalKnowledge(query){
- if(localKnowledge===null){
-  try{const response=await fetch('/knowledge_base/core.json',{cache:'force-cache'});if(!response.ok)throw new Error('Knowledge file unavailable');const data=await response.json();localKnowledge=Array.isArray(data.entries)?data.entries:[];}
-  catch(e){localKnowledge=[];}
- }
  const tokens=new Set((String(query).toLowerCase().match(/[\p{L}\p{N}]{2,}/gu)||[]).filter(x=>x.length>2));
  if(!tokens.size)return [];
+ if(localKnowledge===null){
+  try{const response=await fetch('/knowledge_base/index.json',{cache:'force-cache'});if(!response.ok)throw new Error('Index unavailable');localKnowledge=await response.json();}
+  catch(e){localKnowledge=[];}
+ }
+ if(Array.isArray(localKnowledge)&&localKnowledge.length){
+  const ranked=localKnowledge.map(item=>{
+   const title=String(item.title||'').toLowerCase(),tags=(item.tags||[]).join(' ').toLowerCase(),dept=String(item.dept||'').toLowerCase();
+   let score=0;for(const t of tokens){if(title.includes(t))score+=5;if(tags.includes(t))score+=2;if(dept.includes(t))score+=1;}
+   return {item,score};
+  }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,8);
+  const shardPaths=[...new Set(ranked.map(x=>x.item.shard).filter(Boolean))];
+  const records=[];
+  for(const path of shardPaths){
+   if(!localShardCache[path]){
+    try{const response=await fetch('/knowledge_base/'+path,{cache:'force-cache'});if(response.ok)localShardCache[path]=await response.json();else localShardCache[path]=[];}
+    catch(e){localShardCache[path]=[];}
+   }
+   if(Array.isArray(localShardCache[path]))records.push(...localShardCache[path]);
+  }
+  const ids=new Set(ranked.map(x=>x.item.id));
+  const found=records.filter(x=>ids.has(x.id)).map(item=>{
+   const entry=ranked.find(y=>y.item.id===item.id);return {item,score:entry?entry.score:0};
+  }).sort((a,b)=>b.score-a.score).slice(0,4).map(x=>x.item);
+  if(found.length)return found;
+ }
+ if(localKnowledge===null||!localKnowledge.length){
+  try{const response=await fetch('/knowledge_base/core.json',{cache:'force-cache'});if(!response.ok)return [];const data=await response.json();localKnowledge=data.entries||[];}
+  catch(e){return [];}
+ }
+ if(!Array.isArray(localKnowledge))return [];
  return localKnowledge.map(item=>{
   const title=String(item.title||'').toLowerCase(),summary=String(item.summary||'').toLowerCase(),tags=(item.tags||[]).join(' ').toLowerCase();
-  let score=0;
-  for(const t of tokens){if(title.includes(t))score+=4;if(tags.includes(t))score+=2;if(summary.includes(t))score+=1;}
+  let score=0;for(const t of tokens){if(title.includes(t))score+=4;if(tags.includes(t))score+=2;if(summary.includes(t))score+=1;}
   return {item,score};
  }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,4).map(x=>x.item);
 }
