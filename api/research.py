@@ -5,7 +5,7 @@ import ipaddress
 import socket
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed, TimeoutError as FutureTimeout
+from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED, TimeoutError as FutureTimeout
 from html.parser import HTMLParser
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
@@ -202,16 +202,25 @@ def search_and_read(query, mode, region, period, maximum):
 
     with ThreadPoolExecutor(max_workers=3) as pool:
         futures = {pool.submit(read_page, item["url"]): item for item in results[:3]}
-        for future in as_completed(futures, timeout=8):
+        completed, pending = wait(futures, timeout=6, return_when=FIRST_COMPLETED)
+        # Read any additional pages that completed during a short second window.
+        if pending:
+            more_done, still_pending = wait(pending, timeout=2)
+            completed.update(more_done)
+            pending = still_pending
+        for future in completed:
             item = futures[future]
             try:
-                page = future.result(timeout=1)
+                page = future.result()
                 item["content"] = page.get("content", "")
                 item["page_title"] = page.get("page_title", "")
                 item["final_url"] = page.get("final_url") or item["url"]
                 item["read_error"] = page.get("read_error")
             except Exception:
-                item["read_error"] = "read_timeout"
+                item["read_error"] = "read_failed"
+        for future in pending:
+            futures[future]["read_error"] = "read_timeout"
+            future.cancel()
     for item in results:
         item["content"] = item["content"][:MAX_TEXT]
     return results
