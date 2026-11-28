@@ -43,7 +43,7 @@ SYSTEM """
 Старайся давать полезный полный ответ без излишней воды. Для учебных вопросов сначала объясняй простыми словами, затем показывай пример и в конце предлагай короткую проверку понимания. Для кода предоставляй запускаемые решения и отмечай важные ограничения. Для планов используй конкретные шаги, сроки и критерии результата.
 """
 '@
-Set-Content -Path $ModelFile -Value $ModelDefinition -Encoding UTF8
+[System.IO.File]::WriteAllText($ModelFile, $ModelDefinition, (New-Object System.Text.UTF8Encoding($false)))
 
 # Ollama needs the exact website origin in its browser CORS allow-list.
 [Environment]::SetEnvironmentVariable("OLLAMA_ORIGINS", $Origins, "User")
