@@ -1,0 +1,20 @@
+{
+  "name": "SpaceMAZ AI",
+  "short_name": "SpaceMAZ",
+  "description": "Локальный интеллектуальный помощник для учёбы, исследований и идей",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#070816",
+  "theme_color": "#070816",
+  "orientation": "any",
+  "lang": "ru",
+  "icons": [
+    {
+      "src": "/icons/app.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
