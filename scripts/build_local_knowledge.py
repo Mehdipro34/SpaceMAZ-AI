@@ -289,7 +289,8 @@ def main() -> int:
             raise FileNotFoundError(f"Не найден {raw_file}. Скачай официальный дамп или убери --skip-download.")
         manifests.append(write_wiki(wiki, raw_file, OUT_DIR, args))
         if not args.keep_raw:
-            print("Сжатый оригинал оставлен на диске для повторного преобразования:", raw_file)
+            raw_file.unlink(missing_ok=True)
+            print("Сжатый оригинал удалён после успешного преобразования, чтобы освободить место на диске.")
         if index < len(wikis) - 1:
             time.sleep(max(0, args.pause))
     master = {
