@@ -8,8 +8,7 @@
     "kb:build": "node scripts/build_kb.mjs",
     "kb:validate": "node scripts/validate_kb.mjs",
     "kb:stats": "node scripts/stats_kb.mjs",
-    "test": "node --test",
-    "eval:check": "node scripts/run_eval.mjs"
+    "test": "node --test"
   },
   "engines": {
     "node": ">=20"
