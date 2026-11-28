@@ -20,6 +20,7 @@ const langText = {
 };
 function t(key){const lang=state.language==="auto"?"en":state.language;return (langText[lang]||langText.en)[key]||langText.en[key]||key}
 function toast(text){const el=$("#toast");el.textContent=text;el.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove("show"),2600)}
+function setModelStatus(text){const sidebar=$("#sidebarModelStatus"),drawer=$("#modelStatus");if(sidebar)sidebar.textContent=text;if(drawer)drawer.textContent=text;}
 function openDb(){
  return new Promise((resolve,reject)=>{
   const req=indexedDB.open(DB_NAME,DB_VERSION);
@@ -44,7 +45,8 @@ function getAll(store){
  return new Promise((resolve,reject)=>{const tx=state.db.transaction(store,"readonly");const req=tx.objectStore(store).getAll();req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
 }
 async function putOne(store,value){const tx=state.db.transaction(store,"readwrite");tx.objectStore(store).put(value);await transactionDone(tx)}
-function tokenize(text){return (String(text||"").toLowerCase().match(/[\p{L}\p{N}]{2,}/gu)||[]).filter(x=>x.length>2).slice(0,250)}
+const STOP_TERMS=new Set(("the and for with from that this what when where which who why about have has had are was were been into onto over under after before then than also some such there their they them you your can could would should please объясни расскажи который которая которые чтобы это этот эта эти она они ему мы вы как для что или но при над под без если когда где почему сегодня сейчас есть был была были будет можно нужно такой такая такие очень также уже еще").split(/\s+/u));
+function tokenize(text){return (String(text||"").toLowerCase().match(/[\p{L}\p{N}]{2,}/gu)||[]).filter(x=>x.length>2&&!STOP_TERMS.has(x)).slice(0,300)}
 function normalizeRecord(record){
  const id=String(record.id||record.source_id||("local-"+crypto.randomUUID()));
  return {
@@ -52,7 +54,7 @@ function normalizeRecord(record){
   title_ru:record.title_ru||null,lang:record.lang||"und",
   dept:record.dept||"general",subdept:record.subdept||"general",
   type:record.type||"reference",source:record.source||"imported",
-  source_id:record.source_id||null,summary:String(record.summary||record.extract||record.text||"").slice(0,18000),
+  source_id:record.source_id||null,summary:String(record.summary||record.extract||record.text||"").slice(0,60000),
   key_ideas:Array.isArray(record.key_ideas)?record.key_ideas:[],
   tags:Array.isArray(record.tags)?record.tags:[],
   source_url:record.source_url||record.url||null,
@@ -69,7 +71,9 @@ async function indexRecords(records){
   const doc=normalizeRecord(raw);docs.put(doc);
   const titleTerms=tokenize(doc.title+" "+(doc.title_ru||"")).slice(0,14);
   const tagTerms=tokenize(doc.tags.join(" ")).slice(0,18);
-  const bodyTerms=tokenize(doc.summary.slice(0,9000)).slice(0,20);
+  const frequencies=new Map();
+  for(const word of tokenize(doc.summary.slice(0,14000)))frequencies.set(word,(frequencies.get(word)||0)+1);
+  const bodyTerms=[...frequencies.entries()].sort((a,b)=>b[1]-a[1]).slice(0,32).map(([word])=>word);
   const all=new Set([...titleTerms,...tagTerms,...bodyTerms]);
   for(const word of all)terms.put({key:word+"|"+doc.id,word,id:doc.id});
  }
@@ -157,11 +161,45 @@ function appendMessage(role,text,meta={}){
  saveChat().catch(console.error);
  return message;
 }
+function appendInline(parent,text){
+ const pattern=/(\*\*[^*]+\*\*|https?:\/\/[^\s<]+)/gu;
+ let cursor=0,match;
+ while((match=pattern.exec(text))){
+  if(match.index>cursor)parent.append(document.createTextNode(text.slice(cursor,match.index)));
+  const token=match[0];
+  if(token.startsWith("**")){
+   const strong=document.createElement("strong");strong.textContent=token.slice(2,-2);parent.append(strong);
+  }else{
+   const anchor=document.createElement("a");
+   try{const url=new URL(token);if(url.protocol==="https:"||url.protocol==="http:"){anchor.href=url.href;anchor.target="_blank";anchor.rel="noopener noreferrer";anchor.textContent=token;parent.append(anchor)}else parent.append(document.createTextNode(token))}
+   catch{parent.append(document.createTextNode(token))}
+  }
+  cursor=pattern.lastIndex;
+ }
+ if(cursor<text.length)parent.append(document.createTextNode(text.slice(cursor)));
+}
+function renderFormattedText(container,text){
+ const lines=String(text||"").split("\n");
+ let list=null,listType="";
+ for(const raw of lines){
+  const line=raw.trimEnd();
+  const numbered=line.match(/^\s*\d+[.)]\s+(.*)$/u);
+  const bullet=line.match(/^\s*[-•]\s+(.*)$/u);
+  if(!line.trim()){list=null;listType="";continue}
+  if(numbered||bullet){
+   const type=numbered?"ol":"ul";
+   if(!list||listType!==type){list=document.createElement(type);listType=type;container.append(list)}
+   const item=document.createElement("li");appendInline(item,numbered?numbered[1]:bullet[1]);list.append(item);continue;
+  }
+  list=null;listType="";
+  const p=document.createElement("p");appendInline(p,line);container.append(p);
+ }
+}
 function renderMessage(message){
  const root=$("#messages");$("#emptyState")?.remove();
  const article=document.createElement("article");article.className="msg "+(message.role==="user"?"user":"assistant");
  const meta=document.createElement("div");meta.className="msg-meta";meta.textContent=(message.role==="user"?"Вы":"SpaceMAZ")+" · "+new Date(message.createdAt).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
- const bubble=document.createElement("div");bubble.className="bubble";bubble.textContent=message.text;article.append(meta,bubble);
+ const bubble=document.createElement("div");bubble.className="bubble";if(message.role==="assistant")renderFormattedText(bubble,message.text);else bubble.textContent=message.text;article.append(meta,bubble);
  if(message.role==="assistant"){
   if(message.sources?.length){const wrap=document.createElement("div");wrap.className="sources";message.sources.forEach((source,i)=>{const card=document.createElement("div");card.className="source";const b=document.createElement("b");b.textContent="["+ (i+1)+"] "+source.title;const p=document.createElement("p");p.textContent=source.snippet||"";const small=document.createElement("small");small.textContent=(source.domain||source.source||"Источник")+" · "+(source.reliability==="high"?"домен с высоким рейтингом":source.reliability==="medium"?"справочный домен":"домен не оценён");const a=document.createElement("a");a.href=source.url;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Открыть источник ↗";card.append(b,p,small,document.createElement("br"),a);wrap.append(card)});article.append(wrap)}
   const actions=document.createElement("div");actions.className="msg-actions";
@@ -188,7 +226,7 @@ async function trainFromFeedback(answer,positive,question,intent,language){
  const rows=(await getAll("training")).filter(x=>x.feedback==="positive"&&x.intent);
  const weights=state.model.train(rows);
  await putOne("meta",{key:"model",value:state.model.weights});
- $("#modelStatus").textContent="Ядро переобучено · "+weights.examples+" примеров";
+ setModelStatus("Ядро переобучено · "+weights.examples+" примеров");
  $("#trainingCount").textContent=weights.examples.toLocaleString();
  toast("Положительная оценка добавлена в локальный набор примеров.");
 }
@@ -377,7 +415,7 @@ async function boot(){
  let modelStats;
  if(savedWeights?.value&&state.model.load(savedWeights.value))modelStats={examples:savedWeights.value.examples,epochs:savedWeights.value.epochs,parameters:SPACE_MAZ_MODEL_INFO.parameters,reused:true};
  else{
-  $("#modelStatus").textContent="Обучаю собственную нейронную модель…";
+  setModelStatus("Обучаю собственную нейронную модель…");
   await new Promise(resolve=>setTimeout(resolve,35));
   const examples=await getAll("training");
   modelStats=state.model.train(examples);
@@ -385,7 +423,7 @@ async function boot(){
  }
  state.modelReady=true;
  const count=await countStore("knowledge");state.importedCount=count;
- $("#modelStatus").textContent="SpaceMAZ Neural Core · "+modelStats.examples+" обучающих примеров · "+modelStats.parameters.toLocaleString()+" параметров";
+ setModelStatus("SpaceMAZ Neural Core · "+modelStats.examples+" обучающих примеров · "+modelStats.parameters.toLocaleString()+" параметров");
  $("#statusText").textContent=t("ready");
  $("#language").value=state.language;
  $("#profileName").textContent=(await getOne("meta","name"))?.value||"Пользователь";
