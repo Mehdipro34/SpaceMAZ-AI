@@ -180,8 +180,9 @@ function addSourceCards(items){
   const card=document.createElement('div');card.className='ai-source';
   const title=document.createElement('b');title.textContent='['+(index+1)+'] '+(item.title||item.source||'Источник');
   const p=document.createElement('p');p.textContent=item.snippet||'Описание отсутствует';
-  const a=document.createElement('a');a.href=item.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=(item.source||new URL(item.url).hostname)+' · Открыть источник';
-  card.append(title,p,a);wrap.append(card);
+  const trust=document.createElement('span');const labels={high:'Источник с высоким рейтингом домена',medium:'Справочный домен',not_assessed:'Домен не оценён'};trust.textContent=(labels[item.reliability]||'Домен не оценён')+(item.publishedDate?' · '+item.publishedDate:'');
+  const a=document.createElement('a');a.href=item.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=(item.source||item.domain||new URL(item.url).hostname)+' · Открыть источник';
+  card.append(title,p,trust,a);wrap.append(card);
  });
  host.append(wrap);
 }
@@ -267,6 +268,8 @@ async function ask(q, forceSearch=false, depthOverride=null){
    const piece=chunk.choices?.[0]?.delta?.content||'';
    if(piece){finalText+=piece;bubble.textContent=finalText;$('#messages').scrollTop=$('#messages').scrollHeight;}
   }
+  finalText=finalText.replace(/\[(\d{1,2})\]/g,(match,n)=>Number(n)<=sources.length&&sources.length>0?match:'');
+  bubble.textContent=finalText;
   if(!finalText)finalText='Модель не вернула текст. Попробуй переформулировать вопрос.';
   const toolRow=document.createElement('div');toolRow.className='tools';
   const copy=document.createElement('button');copy.textContent='Копировать';copy.onclick=()=>{navigator.clipboard?.writeText(finalText);notify('Скопировано')};
