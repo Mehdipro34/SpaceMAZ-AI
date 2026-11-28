@@ -1,0 +1,278 @@
+[
+  {
+    "id": "KN-001",
+    "title": "Научный метод",
+    "lang": "ru",
+    "dept": "science",
+    "subdept": "methodology",
+    "tags": [
+      "наука",
+      "методология",
+      "исследование"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/Scientific_method",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-002",
+    "title": "Активное воспроизведение",
+    "lang": "ru",
+    "dept": "education",
+    "subdept": "learning_methods",
+    "tags": [
+      "обучение",
+      "память",
+      "экзамены"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/Testing_effect",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-003",
+    "title": "Интервальное повторение",
+    "lang": "ru",
+    "dept": "education",
+    "subdept": "learning_methods",
+    "tags": [
+      "обучение",
+      "память"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/Spaced_repetition",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-004",
+    "title": "Метод Сократа",
+    "lang": "ru",
+    "dept": "education",
+    "subdept": "dialogic_learning",
+    "tags": [
+      "Сократ",
+      "обучение",
+      "критическое мышление"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/Socratic_method",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-005",
+    "title": "Закон всемирного тяготения Ньютона",
+    "lang": "ru",
+    "dept": "science",
+    "subdept": "physics",
+    "tags": [
+      "физика",
+      "Ньютон",
+      "формулы"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/Newton%27s_law_of_universal_gravitation",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-006",
+    "title": "Законы движения Ньютона",
+    "lang": "ru",
+    "dept": "science",
+    "subdept": "physics",
+    "tags": [
+      "физика",
+      "механика"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/Newton%27s_laws_of_motion",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-007",
+    "title": "Теорема Пифагора",
+    "lang": "ru",
+    "dept": "mathematics",
+    "subdept": "geometry",
+    "tags": [
+      "математика",
+      "геометрия",
+      "формулы"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/Pythagorean_theorem",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-008",
+    "title": "Фотосинтез",
+    "lang": "ru",
+    "dept": "biology",
+    "subdept": "ecology",
+    "tags": [
+      "биология",
+      "растения",
+      "экология"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/Photosynthesis",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-009",
+    "title": "Естественный отбор",
+    "lang": "ru",
+    "dept": "biology",
+    "subdept": "evolution",
+    "tags": [
+      "биология",
+      "эволюция"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/Natural_selection",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-010",
+    "title": "Первая мировая война",
+    "lang": "ru",
+    "dept": "history",
+    "subdept": "world_history",
+    "tags": [
+      "история",
+      "Европа",
+      "XX век"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/World_War_I",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-011",
+    "title": "Монгольская империя",
+    "lang": "ru",
+    "dept": "history",
+    "subdept": "world_history",
+    "tags": [
+      "история",
+      "Монголы",
+      "Азия"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/Mongol_Empire",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-012",
+    "title": "Золотая Орда",
+    "lang": "ru",
+    "dept": "history",
+    "subdept": "world_history",
+    "tags": [
+      "история",
+      "Золотая Орда",
+      "Евразия"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/Golden_Horde",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-013",
+    "title": "Османская империя",
+    "lang": "ru",
+    "dept": "history",
+    "subdept": "world_history",
+    "tags": [
+      "история",
+      "Османы",
+      "Турция"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/Ottoman_Empire",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-014",
+    "title": "Делийский султанат",
+    "lang": "ru",
+    "dept": "history",
+    "subdept": "south_asian_history",
+    "tags": [
+      "история",
+      "Индия",
+      "средневековье"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/Delhi_Sultanate",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-015",
+    "title": "Спрос и предложение",
+    "lang": "ru",
+    "dept": "economics",
+    "subdept": "microeconomics",
+    "tags": [
+      "экономика",
+      "рынок",
+      "цены"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/Supply_and_demand",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-016",
+    "title": "Минимально жизнеспособный продукт",
+    "lang": "ru",
+    "dept": "business",
+    "subdept": "startup",
+    "tags": [
+      "бизнес",
+      "стартап",
+      "MVP"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/Minimum_viable_product",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-017",
+    "title": "Ценностное предложение",
+    "lang": "ru",
+    "dept": "business",
+    "subdept": "marketing",
+    "tags": [
+      "бизнес",
+      "маркетинг",
+      "продукт"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/Value_proposition",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-018",
+    "title": "Алгоритм",
+    "lang": "ru",
+    "dept": "technology",
+    "subdept": "computer_science",
+    "tags": [
+      "информатика",
+      "программирование"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/Algorithm",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-019",
+    "title": "Критическое мышление",
+    "lang": "ru",
+    "dept": "reasoning",
+    "subdept": "logic",
+    "tags": [
+      "логика",
+      "медиаграмотность",
+      "мышление"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/Critical_thinking",
+    "shard": "shards/core/ru-000.json"
+  },
+  {
+    "id": "KN-020",
+    "title": "Машинное обучение",
+    "lang": "ru",
+    "dept": "technology",
+    "subdept": "artificial_intelligence",
+    "tags": [
+      "ИИ",
+      "технологии",
+      "данные"
+    ],
+    "source_url": "https://en.wikipedia.org/wiki/Machine_learning",
+    "shard": "shards/core/ru-000.json"
+  }
+]
