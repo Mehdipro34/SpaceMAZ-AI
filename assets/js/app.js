@@ -67,7 +67,10 @@ async function indexRecords(records){
  const docs=tx.objectStore("knowledge"),terms=tx.objectStore("terms");
  for(const raw of records){
   const doc=normalizeRecord(raw);docs.put(doc);
-  const all=new Set([...tokenize(doc.title+" "+(doc.title_ru||"")), ...tokenize(doc.tags.join(" ")),...tokenize(doc.summary.slice(0,9000))]);
+  const titleTerms=tokenize(doc.title+" "+(doc.title_ru||"")).slice(0,14);
+  const tagTerms=tokenize(doc.tags.join(" ")).slice(0,18);
+  const bodyTerms=tokenize(doc.summary.slice(0,9000)).slice(0,20);
+  const all=new Set([...titleTerms,...tagTerms,...bodyTerms]);
   for(const word of all)terms.put({key:word+"|"+doc.id,word,id:doc.id});
  }
  await transactionDone(tx);
@@ -75,6 +78,15 @@ async function indexRecords(records){
 }
 function countStore(store){
  return new Promise((resolve,reject)=>{const tx=state.db.transaction(store,"readonly");const req=tx.objectStore(store).count();req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
+}
+function getMany(store,keys){
+ return new Promise((resolve,reject)=>{
+  const tx=state.db.transaction(store,"readonly"),objectStore=tx.objectStore(store),results=new Array(keys.length);
+  keys.forEach((key,index)=>{const req=objectStore.get(key);req.onsuccess=()=>{results[index]=req.result};req.onerror=()=>reject(req.error)});
+  tx.oncomplete=()=>resolve(results.filter(Boolean));
+  tx.onerror=()=>reject(tx.error);
+  tx.onabort=()=>reject(tx.error||new Error("IndexedDB transaction aborted"));
+ });
 }
 async function searchImported(query){
  const words=[...new Set(tokenize(query))].slice(0,LIMITS.queryTerms);
@@ -90,8 +102,7 @@ async function searchImported(query){
   for(const entry of found)hits.set(entry.id,(hits.get(entry.id)||0)+1);
  }
  const top=[...hits.entries()].sort((a,b)=>b[1]-a[1]).slice(0,70);
- const records=[];
- for(const [id] of top){const record=await getOne("knowledge",id);if(record)records.push(record)}
+ const records=await getMany("knowledge",top.map(([id])=>id));
  return state.model.retrieve(query,records,5);
 }
 async function importJsonl(file){
