@@ -254,7 +254,7 @@ async function ask(query,forceSearch=false){
  const text=String(query||"").trim();if(!text||state.busy)return;
  state.busy=true;$("#send").disabled=true;$("#prompt").value="";$("#prompt").style.height="auto";$("#suggestions").hidden=true;
  appendMessage("user",text+(state.attached?"\n\n[Файл: "+state.attached.name+"]\n"+state.attached.text.slice(0,12000):""));
- $("#orb").className="orb thinking";$("#statusText").textContent=t("thinking");$("#progress").style.width="16%";
+ $("#orb").className="orb thinking";$("#statusText").textContent=t("thinking");$("#progress").style.width="14%";
  try{
   const preferred=state.language;
   const classification=state.model.classify(text,preferred);
@@ -264,31 +264,57 @@ async function ask(query,forceSearch=false){
   }
   const context=recentContext();
   const contextualQuery=[context,text].filter(Boolean).join("\n");
-  const shouldSearch=detectSearch(text,classification.intent,forceSearch);
-  let sources=[];
-  if(shouldSearch){
-   $("#orb").className="orb searching";$("#statusText").textContent=t("search");$("#progress").style.width="38%";
-   try{sources=await searchWeb((context&&text.split(/\s+/u).length<=5)?contextualQuery:text);$("#progress").style.width="72%";}
-   catch(error){console.warn(error);const reply=state.language==="ru"?"Поиск сейчас не сработал. Возможно, сервис ограничил запрос или нет соединения. Могу продолжить по локальной базе, но свежие сведения не подтверждены.":"Web search did not complete. The local knowledge base can still be used, but current facts are not verified.";appendMessage("assistant",reply);return}
-  }
   const localRecords=await findKnowledge(contextualQuery);
+  const priorSources=state.currentMessages.slice(-8,-1)
+   .filter(item=>item.role==="assistant"&&Array.isArray(item.sources)&&item.sources.length)
+   .flatMap(item=>item.sources).slice(-8);
+  const hasFollowupContext=priorSources.length>0&&text.split(/\s+/u).length<=7;
+  const intentNeedsResearch=["general","explain"].includes(classification.intent);
+  const shouldSearch=detectSearch(text,classification.intent,forceSearch)||(!localRecords.length&&intentNeedsResearch);
+  let sources=[];
+  let searchFailed=false;
+  if(shouldSearch){
+   $("#orb").className="orb searching";$("#statusText").textContent=t("search");$("#progress").style.width="34%";
+   try{
+    const searchQuery=(context&&text.split(/\s+/u).length<=5)?contextualQuery:text;
+    sources=await searchWeb(searchQuery);
+    if(sources.length)$("#progress").style.width="73%";
+    else searchFailed=true;
+   }catch(error){
+    console.warn("Web research failed",error);
+    searchFailed=true;
+   }
+  }
   const attached=state.attached?.text||"";
   const answer=createAnswer({model:state.model,query:text,records:localRecords,memories:state.memories,attachment:attached,mode:state.mode,preferredLanguage:preferred,context});
   let finalText=answer.text;
-  if(shouldSearch){
+  if(shouldSearch&&sources.length){
    finalText=searchReply(sources,answer.language,text);
-   if(localRecords.length)finalText+="\n\nЛокальная база также содержит материал по теме: "+localRecords[0].title+".";
-  } else if(answer.intent==="summarize"&&attached){
+   if(localRecords.length)finalText+="\n\nЛокальная база также содержит подходящий материал: "+localRecords[0].title+".";
+  }else if(!shouldSearch&&hasFollowupContext){
+   const contextualSources=priorSources.filter(source=>source.content||source.snippet);
+   if(contextualSources.length){
+    const followup=synthesizeWebSources(contextualQuery,contextualSources,answer.language,5);
+    finalText=(answer.language==="ru"?"Использую источники из предыдущего поиска для уточнения:\n\n":"Using sources from the previous search for this follow-up:\n\n")+followup;
+   }
+  }else if(searchFailed){
+   const prefix=answer.language==="ru"
+    ?"Интернет-поиск сейчас не сработал, поэтому свежие сведения проверить не удалось. Ниже — только то, что доступно локально:\n\n"
+    :"Web research did not complete, so current facts could not be verified. The following is limited to local information:\n\n";
+   finalText=prefix+answer.text;
+  }else if(answer.intent==="summarize"&&attached){
    finalText=answer.text;
-  } else if(!localRecords.length && attached && answer.intent!=="translate"){
+  }else if(!localRecords.length&&attached&&answer.intent!=="translate"){
    const extracted=extractiveSummary(attached);
-   finalText=answer.language==="ru"?"Я выделил основные предложения из файла:\n\n"+extracted:extracted;
+   finalText=answer.language==="ru"?"Основные предложения из файла:\n\n"+extracted:extracted;
   }
   appendMessage("assistant",finalText,{sources,confidence:answer.confidence,knowledge:localRecords.map(x=>x.id),question:text});
   $("#statusText").textContent=t("ready");
-  if(state.language==="ru"&&answer.confidence<.5)$("#statusText").textContent="Ответ ограничен локальными знаниями";
+  if(answer.confidence<.5&&state.language==="ru")$("#statusText").textContent="Ответ ограничен доступными материалами";
  }catch(error){
-  console.error(error);appendMessage("assistant","Произошла локальная ошибка. Повтори запрос или перезагрузи приложение.");$("#statusText").textContent="Ошибка";
+  console.error(error);
+  appendMessage("assistant","Произошла локальная ошибка. Повтори запрос или перезагрузи приложение.");
+  $("#statusText").textContent="Ошибка";
  }finally{
   state.attached=null;$("#attachment").hidden=true;$("#fileInput").value="";
   state.busy=false;$("#send").disabled=false;$("#orb").className="orb";$("#progress").style.width="0%";
