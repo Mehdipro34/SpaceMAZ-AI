@@ -263,13 +263,13 @@ function searchParams(query,maximum=4){
 async function searchWeb(query){
  const params=searchParams(query,LIMITS.maxSources);
  try{
-  const response=await fetch("/api/research?"+params.toString(),{headers:{Accept:"application/json"},cache:"no-store",signal:AbortSignal.timeout(18000)});
+  const response=await fetch("/api/research?"+params.toString(),{headers:{Accept:"application/json"},cache:"no-store",signal:AbortSignal.timeout(8000)});
   const data=await response.json();
   if(response.ok&&data.ok&&Array.isArray(data.results)&&data.results.length)return data.results;
   throw new Error(data.error||"Research endpoint returned no sources");
  }catch(researchError){
   console.warn("Page reading unavailable; falling back to result snippets.",researchError);
-  const fallback=await fetch("/api/ddg?"+params.toString(),{headers:{Accept:"application/json"},cache:"no-store",signal:AbortSignal.timeout(14000)});
+  const fallback=await fetch("/api/ddg?"+params.toString(),{headers:{Accept:"application/json"},cache:"no-store",signal:AbortSignal.timeout(8000)});
   const data=await fallback.json();
   if(!fallback.ok||!data.ok)throw new Error(data.error?.message||"Поиск не завершился");
   return data.results||[];
@@ -296,6 +296,15 @@ function setLLMStatus(message,ready=false){
  const status=$("#llmStatus"),dot=$("#llmDot");
  if(status)status.textContent=message;
  if(dot)dot.classList.toggle("ready",ready);
+}
+function refreshSetupBanner(){
+ const connected=Boolean(state.llm.enabled&&state.llm.connected);
+ const banner=$("#setupBanner");
+ if(banner)banner.hidden=connected;
+ const status=$("#llmComposerStatus");
+ if(status)status.textContent=connected
+  ? "Генеративный ИИ подключён · ответы на этом компьютере"
+  : "Базовый режим · подключи локальный ИИ для свободного диалога";
 }
 async function loopbackPermissionState(){
  if(!navigator.permissions?.query)return "prompt";
@@ -335,6 +344,7 @@ async function refreshLocalModels(silent=false){
   if(select)select.value=state.llm.model;
   state.llm.connected=true;state.llm.enabled=true;
   setLLMStatus("Подключено · "+state.llm.model+" · генерация на этом компьютере",true);
+  refreshSetupBanner();
   await putOne("meta",{key:"llm",value:{baseUrl:state.llm.baseUrl,model:state.llm.model,enabled:true}});
   if($("#statusText"))$("#statusText").textContent="Локальная генеративная модель подключена";
   if(!silent)toast("Локальный генеративный ИИ подключён");
@@ -345,6 +355,7 @@ async function refreshLocalModels(silent=false){
    ?"Не удалось обратиться к Ollama. Проверь, что Ollama запущен, Chrome разрешил локальный доступ сайту и OLLAMA_ORIGINS включает https://spacemaz-ai.vercel.app."
    :(error.message||"Локальная модель не найдена");
   setLLMStatus(detail,false);
+  refreshSetupBanner();
   if(!silent)toast("Не удалось подключить локальный ИИ");
   throw error;
  }
@@ -454,6 +465,7 @@ function recentContext(){
 }
 async function ask(query,forceSearch=false){
  const text=String(query||"").trim();if(!text||state.busy)return;
+ if(!state.db){toast("SpaceMAZ ещё запускается. Сообщение осталось в поле ввода — отправь его ещё раз через несколько секунд.");return;}
  state.busy=true;$("#send").disabled=true;$("#prompt").value="";$("#prompt").style.height="auto";$("#suggestions").hidden=true;
  appendMessage("user",text+(state.attached?"\n\n[Файл: "+state.attached.name+"]\n"+state.attached.text.slice(0,12000):""));
  $("#orb").className="orb thinking";$("#statusText").textContent=t("thinking");$("#progress").style.width="14%";
@@ -471,8 +483,7 @@ async function ask(query,forceSearch=false){
    .filter(item=>item.role==="assistant"&&Array.isArray(item.sources)&&item.sources.length)
    .flatMap(item=>item.sources).slice(-8);
   const hasFollowupContext=priorSources.length>0&&text.split(/\s+/u).length<=7;
-  const intentNeedsResearch=["general","explain"].includes(classification.intent);
-  const shouldSearch=detectSearch(text,classification.intent,forceSearch)||(!localRecords.length&&intentNeedsResearch);
+  const shouldSearch=detectSearch(text,classification.intent,forceSearch);
   let sources=[];
   let searchFailed=false;
   if(shouldSearch){
@@ -630,13 +641,22 @@ async function boot(){
  renderAllMessages();await updateKnowledgeStats();updateHistory();
  $("#modelParameters").textContent=modelStats.parameters.toLocaleString();
  $("#trainingCount").textContent=modelStats.examples.toLocaleString();
+ refreshSetupBanner();
+}
+function submitPrompt(){
+ const input=$("#prompt");
+ const value=input?.value?.trim();
+ if(!value)return;
+ if(!state.db){toast("SpaceMAZ ещё запускается. Текст не будет удалён — отправь его ещё раз через несколько секунд.");return;}
+ void ask(value);
 }
 function setupEvents(){
  $("#connectLLM").onclick=async()=>{try{await connectLocalLLM(false)}catch(error){console.warn(error)}};
  $("#refreshLLM").onclick=async()=>{try{await connectLocalLLM(false)}catch(error){console.warn(error)}};
  $("#llmModel").onchange=async()=>{state.llm.model=$("#llmModel").value;await putOne("meta",{key:"llm",value:{baseUrl:state.llm.baseUrl,model:state.llm.model,enabled:state.llm.enabled}});toast("Выбрана модель "+state.llm.model)};
- $("#send").onclick=()=>ask($("#prompt").value);
- $("#prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();ask($("#prompt").value)}});
+ $("#send").onclick=submitPrompt;
+ $("#prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();submitPrompt()}});
+ $("#openAISettings").onclick=()=>$("#settingsDrawer").classList.add("show");
  $("#prompt").addEventListener("input",e=>{e.target.style.height="auto";e.target.style.height=Math.min(140,e.target.scrollHeight)+"px"});
  $("#newChat").onclick=newChat;$("#newChatMobile").onclick=newChat;
  $("#searchButton").onclick=()=>{if($("#prompt").value.trim())ask($("#prompt").value,true);else toast("Сначала введи запрос для поиска")};
@@ -661,4 +681,9 @@ function setupEvents(){
  $("#downloadChat").onclick=()=>download("spacemaz-chat.txt",state.currentMessages.map(m=>(m.role==="user"?"Пользователь":"SpaceMAZ")+"\n"+m.text).join("\n\n"),"text/plain;charset=utf-8");
  $$(".suggestion").forEach(b=>b.onclick=()=>ask(b.textContent));
 }
-setupEvents();boot().catch(error=>{console.error(error);$("#statusText").textContent="Не удалось запустить локальное хранилище";toast("Проверьте поддержку IndexedDB и свободное место")});
+setupEvents();boot().catch(error=>{
+ console.error("SpaceMAZ startup failed",error);
+ $("#statusText").textContent="Ошибка запуска";
+ $("#llmComposerStatus").textContent="Не удалось запустить локальное хранилище: "+(error?.message||"неизвестная ошибка");
+ toast("Не удалось запустить SpaceMAZ. Обнови страницу и проверь настройки браузера.");
+});
