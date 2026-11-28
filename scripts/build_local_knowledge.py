@@ -36,7 +36,6 @@ USER_AGENT = "SpaceMAZ-AI-KnowledgeBuilder/1.0 (https://github.com/Mehdipro34/Sp
 LICENSE_TEXT = "Original text is generally available under GNU Free Documentation License (GFDL) and Creative Commons Attribution-ShareAlike 4.0; project-specific and per-page exceptions may apply. Preserve attribution and verify before redistribution."
 LICENSE_URL = "https://dumps.wikimedia.org/legal.html"
 ARTICLE_URL = "https://{lang}.wikipedia.org/wiki/{title}"
-CHUNK_BYTES = 32 * 1024 * 1024
 DOWNLOAD_BLOCK = 1024 * 1024
 
 
@@ -232,12 +231,15 @@ def write_wiki(wiki: str, raw_file: Path, out_dir: Path, args: argparse.Namespac
         return path, path.open("wb")
 
     with bz2.open(raw_file, "rb") as source:
-        for _, page in ET.iterparse(source, events=("end",)):
-            if local_name(page.tag) != "page":
+        iterator = ET.iterparse(source, events=("start", "end"))
+        _, root = next(iterator)
+        for event, page in iterator:
+            if event != "end" or local_name(page.tag) != "page":
                 continue
             scanned += 1
             record = extract_page(page, wiki, args.max_chars, args.min_chars)
             page.clear()
+            root.clear()
             if record:
                 encoded = (json.dumps(record, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
                 if output_file is None or shard_bytes + len(encoded) > target_size:
