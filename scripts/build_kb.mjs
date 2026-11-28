@@ -8,6 +8,8 @@ const SEEDS = resolve(ROOT, "knowledge_base/seeds.json");
 const OUT = resolve(ROOT, "knowledge_base/articles.json");
 const CHECKPOINT = resolve(ROOT, "knowledge_base/checkpoint.json");
 const INDEX = resolve(ROOT, "knowledge_base/index.json");
+const GRAPH = resolve(ROOT, "knowledge_base/graph.json");
+const SHARDS_DIR = resolve(ROOT, "knowledge_base/shards");
 const USER_AGENT = "SpaceMAZ-AI-KnowledgeBuilder/1.0 (educational metadata and short summaries)";
 const MAX_PAGES = Number(process.argv.find((x) => x.startsWith("--max-pages="))?.split("=")[1] || 120);
 const DELAY_MS = Number(process.argv.find((x) => x.startsWith("--delay-ms="))?.split("=")[1] || 850);
@@ -34,7 +36,9 @@ function words(text) {
 }
 async function main() {
   const seed = await loadJson(SEEDS, { languages: ["en", "ru"], departments: [] });
-  const existing = await loadJson(OUT, []);
+  const existingFile = await loadJson(OUT, []);
+  const coreData = await loadJson(resolve(ROOT, "knowledge_base/core.json"), { entries: [] });
+  const existing = [...(coreData.entries || []), ...existingFile];
   const checkpoint = await loadJson(CHECKPOINT, { completed: [] });
   const completed = new Set(checkpoint.completed || []);
   const pages = new Map(existing.map((x) => [x.id, x]));
@@ -87,10 +91,43 @@ async function main() {
     await sleep(DELAY_MS);
   }
   const entries = [...pages.values()];
-  const index = entries.map((x) => ({ id: x.id, title: x.title, lang: x.lang, dept: x.dept, subdept: x.subdept, tags: x.tags, source_url: x.source_url }));
+  const byShard = new Map();
+  for (const item of entries) {
+    const key = (item.dept || "other") + "/" + (item.lang || "und");
+    if (!byShard.has(key)) byShard.set(key, []);
+    byShard.get(key).push(item);
+  }
+  const index = [];
+  const graph = [];
+  for (const [group, items] of byShard) {
+    const [dept, lang] = group.split("/");
+    let part = 0;
+    let batch = [];
+    for (const item of items) {
+      const candidate = [...batch, item];
+      const bytes = Buffer.byteLength(JSON.stringify(candidate), "utf8");
+      if (bytes > 250 * 1024 && batch.length) {
+        const shard = "shards/" + dept + "/" + lang + "-" + String(part++).padStart(3, "0") + ".json";
+        await saveJson(resolve(ROOT, "knowledge_base", shard), batch);
+        batch.forEach((entry) => index.push({ id: entry.id, title: entry.title, lang: entry.lang, dept: entry.dept, subdept: entry.subdept, tags: entry.tags, source_url: entry.source_url, shard }));
+        batch = [item];
+      } else batch = candidate;
+    }
+    if (batch.length) {
+      const shard = "shards/" + dept + "/" + lang + "-" + String(part).padStart(3, "0") + ".json";
+      await saveJson(resolve(ROOT, "knowledge_base", shard), batch);
+      batch.forEach((entry) => index.push({ id: entry.id, title: entry.title, lang: entry.lang, dept: entry.dept, subdept: entry.subdept, tags: entry.tags, source_url: entry.source_url, shard }));
+    }
+    const ids = items.map((x) => x.id);
+    for (let i = 0; i < Math.min(ids.length, 400); i++) {
+      for (const target of ids.slice(i + 1, i + 3)) graph.push({ from: ids[i], to: target, relation: "same_topic_area", note: "Навигационная связь внутри тематического раздела; не означает прямую причинную или историческую связь." });
+    }
+  }
   await saveJson(OUT, entries);
+  await saveJson(resolve(ROOT, "knowledge_base/core.json"), { version: 1, license_note: "Краткие справочные записи. Проверяй первоисточники и не воспринимай пересказы как исчерпывающую энциклопедию.", entries: entries.filter((x) => x.source === "curated") });
   await saveJson(INDEX, index);
+  await saveJson(GRAPH, graph);
   await saveJson(CHECKPOINT, { completed: [...completed], updatedAt: new Date().toISOString() });
-  process.stdout.write("Knowledge records: " + entries.length + "; added this run: " + added + "; remaining jobs: " + jobs.length + "\n");
+  process.stdout.write("Knowledge records: " + entries.length + "; shards: " + new Set(index.map((x) => x.shard)).size + "; added this run: " + added + "; remaining jobs: " + jobs.length + "\\n");
 }
 main().catch((error) => { console.error(error); process.exitCode = 1; });
