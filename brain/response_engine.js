@@ -211,7 +211,8 @@ export function createAnswer({model,query,records=[],memories=[],attachment="",m
   return {intent,language:lang,confidence:.95,text:lang==="ru"?(list?"В локальной памяти сохранено:\n"+list:"Пока в памяти нет записей."):(list||w.memory),knowledge:[]};
  }
  if(intent==="math"){
-  const expression=q.replace(/^(\/math|\/calc|посчитай|вычисли|calculate|calcula|hesabla)\s*/i,"");
+  const candidates=(q.match(/[0-9.,()+\\-*/%^\\s]+/g)||[]).map(x=>x.trim()).filter(x=>/[+\\-*/%^]/.test(x)&&/\\d/.test(x));
+  const expression=candidates.sort((a,b)=>b.length-a.length)[0]||q.replace(/^(\\/math|\\/calc|посчитай|вычисли|calculate|calcula|hesabla)\\s*/i,"");
   const result=model.calculate(expression);
   return {intent,language:lang,confidence:result===null?.45:.99,text:result===null?w.mathError:w.math+result+"\n\n"+expression+" = "+result,knowledge:[]};
  }
