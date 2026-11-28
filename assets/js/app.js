@@ -1,6 +1,5 @@
 import { SpaceMazModel, SPACE_MAZ_MODEL_INFO, SPACE_MAZ_LANGUAGE_CODES } from "../../brain/space_maz_model.js";
 import { createAnswer, synthesizeWebSources } from "../../brain/response_engine.js";
-import { SPACE_MAZ_TINYLM_INFO } from "../../brain/space_maz_tinylm.js";
 
 const $ = (selector, root=document) => root.querySelector(selector);
 const $$ = (selector, root=document) => [...root.querySelectorAll(selector)];
@@ -13,7 +12,6 @@ const state = {
  language:"auto", mode:"study", theme:"dark", busy:false, forceSearch:false,
  attached:null, sessionId:null, sessions:[], memories:[], core:[],
  currentView:"chat", currentMessages:[], searchDepth:"quick", importedCount:0,
- lmWorker:null,lmPending:new Map(),lmReady:false,lmTraining:false,lmStats:null,
  llm:{baseUrl:"http://127.0.0.1:11434",model:"spacemaz:latest",enabled:false,connected:false}
 };
 const langText = {
@@ -24,109 +22,6 @@ const langText = {
 function t(key){const lang=state.language==="auto"?"en":state.language;return (langText[lang]||langText.en)[key]||langText.en[key]||key}
 function toast(text){const el=$("#toast");el.textContent=text;el.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove("show"),2600)}
 function setModelStatus(text){const sidebar=$("#sidebarModelStatus"),drawer=$("#modelStatus");if(sidebar)sidebar.textContent=text;if(drawer)drawer.textContent=text;}
-function languageModelRequest(type,payload={},onProgress){
- if(!state.lmWorker)state.lmWorker=new Worker(new URL("./tinylm-worker.js",import.meta.url),{type:"module"});
- return new Promise((resolve,reject)=>{
-  const id=crypto.randomUUID();state.lmPending.set(id,{resolve,reject,onProgress});
-  try{state.lmWorker.postMessage({id,type,...payload})}catch(error){state.lmPending.delete(id);reject(error)}
-  if(!state.lmWorkerBound){
-   state.lmWorkerBound=true;
-   state.lmWorker.onmessage=event=>{
-    const message=event.data||{},job=state.lmPending.get(message.id);
-    if(message.type==="progress"){job?.onProgress?.(message.progress);return}
-    if(!job)return;
-    state.lmPending.delete(message.id);
-    if(message.type==="error")job.reject(new Error(message.error||"Ошибка локальной языковой модели"));
-    else job.resolve(message);
-   };
-   state.lmWorker.onerror=event=>{
-    const error=new Error(event.message||"Ошибка фонового процесса локальной модели");
-    for(const job of state.lmPending.values())job.reject(error);
-    state.lmPending.clear();state.lmReady=false;setModelStatus("Нейронная языковая модель временно недоступна");
-   };
-  }
- });
-}
-function createLanguageTrainingText(records,maxChars=180000){
- const samples=[
- "Вопрос: Привет! Как ты?\nОтвет: Привет! Я SpaceMAZ. Я работаю локально, использую материалы базы знаний и могу помочь разобраться в вопросе.\n",
- "Вопрос: Что ты умеешь?\nОтвет: Я могу искать в локальных материалах, анализировать найденные страницы, считать, составлять планы, хранить заметки и поддерживать диалог.\n",
- "Вопрос: Как проверить информацию?\nОтвет: Сначала найди первичный источник, проверь дату, автора и метод, затем сравни сведения с независимыми публикациями.\n",
- "Вопрос: Salam! Necəsən?\nОтвет: Salam! Mən SpaceMAZ köməkçisiyəm. Yerli bilik bazasında axtarış edə və sualları izah edə bilərəm.\n",
- "Вопрос: Hello! How are you?\nОтвет: Hello! I am SpaceMAZ. I can search local knowledge, explain material and help organize ideas.\n",
- "Вопрос: Merhaba, nasılsın?\nОтвет: Merhaba! Ben SpaceMAZ. Yerel bilgi tabanında arama yapabilir ve konuları açıklayabilirim.\n",
- "Вопрос: Hallo, wie geht es dir?\nОтвет: Hallo! Ich bin SpaceMAZ. Ich kann lokale Informationen finden und Themen erklären.\n"
- ];
- let used=samples.join("\n").length;const blocks=[];
- for(const record of records){
-  const title=String(record.title_ru||record.title||"").trim();
-  const summary=String(record.summary||record.extract||"").replace(/\s+/g," ").trim();
-  if(!title||summary.length<80)continue;
-  const excerpt=summary.slice(0,1100);
-  const block="Вопрос: Что такое "+title+"?\nКонтекст: "+excerpt+"\nОтвет: "+excerpt+"\n\n"+
-   "Вопрос: Объясни "+title+" простыми словами.\nКонтекст: "+excerpt+"\nОтвет: "+excerpt+"\n\n";
-  if(used+block.length>maxChars)break;
-  blocks.push(block);used+=block.length;
- }
- return samples.join("\n")+blocks.join("");
-}
-async function readKnowledgeSample(maxRecords=1400,maxChars=1400000){
- return new Promise((resolve,reject)=>{
-  const tx=state.db.transaction("knowledge","readonly"),req=tx.objectStore("knowledge").openCursor();
-  const records=[];let chars=0;
-  req.onerror=()=>reject(req.error);
-  req.onsuccess=()=>{
-   const cursor=req.result;
-   if(!cursor||records.length>=maxRecords||chars>=maxChars)return;
-   const item=cursor.value,size=String(item.summary||"").length+String(item.title||"").length;
-   if(size>80&&chars+size<=maxChars){records.push(item);chars+=size}
-   cursor.continue();
-  };
-  tx.oncomplete=()=>resolve(records);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error("Не удалось прочитать локальную базу"));
- });
-}
-async function trainLocalLanguageModel({useLibrary=true,steps=2200}={}){
- if(state.lmTraining){toast("Обучение уже идёт");return}
- state.lmTraining=true;const button=$("#trainLanguageModel");if(button)button.disabled=true;
- try{
-  const records=useLibrary?await readKnowledgeSample():state.core;
-  const corpus=createLanguageTrainingText(records,useLibrary?1400000:180000);
-  setModelStatus("Обучаю SpaceMAZ TinyLM на локальных материалах…");
-  const result=await languageModelRequest("train",{corpus,steps},{onProgress:p=>{
-   setModelStatus("Обучение языковой модели · "+p.progress+"% · ошибка "+p.loss);
-   const progress=$("#lmTrainProgress");if(progress)progress.value=p.progress;
-   const label=$("#lmTrainLabel");if(label)label.textContent=p.steps.toLocaleString()+" / "+p.totalSteps.toLocaleString()+" шагов";
-  }});
-  await putOne("meta",{key:"language_model",value:result.weights});
-  state.lmReady=true;state.lmStats=result.result;
-  setModelStatus("SpaceMAZ TinyLM · "+result.result.parameters.toLocaleString()+" параметров · "+result.result.steps.toLocaleString()+" шагов обучения");
-  $("#lmTrainProgress")?.setAttribute("value","100");
-  const label=$("#lmTrainLabel");if(label)label.textContent="Обучено на "+result.result.bytes.toLocaleString()+" байтах локального текста.";
-  toast("Локальная языковая модель обучена и сохранена.");return result.result;
- }catch(error){
-  console.error(error);setModelStatus("Обучение не завершено: "+error.message);toast(error.message||"Не удалось обучить языковую модель");
- }finally{state.lmTraining=false;if(button)button.disabled=false}
-}
-async function initializeLocalLanguageModel(){
- try{
-  const saved=await getOne("meta","language_model");
-  if(saved?.value){
-   const loaded=await languageModelRequest("load",{weights:saved.value});state.lmReady=loaded.loaded;
-   if(state.lmReady){setModelStatus("SpaceMAZ TinyLM · собственная модель · "+loaded.parameters.toLocaleString()+" параметров");const label=$("#lmTrainLabel");if(label)label.textContent="Сохранённые веса загружены из памяти этого браузера.";return}
-  }
-  await trainLocalLanguageModel({useLibrary:false,steps:1800});
- }catch(error){console.error(error);setModelStatus("Языковая модель не запустилась: "+error.message)}
-}
-function isUsableLocalGeneration(text,context=""){
- const value=String(text||"").trim();if(value.length<70||value.length>2400)return false;
- const letters=(value.match(/[\p{L}]/gu)||[]).length;
- if(letters/value.length<.55||(value.match(/\uFFFD/g)||[]).length>2)return false;
- const words=value.toLowerCase().match(/[\p{L}]{3,}/gu)||[];
- if(words.length<10||new Set(words).size/words.length<.35)return false;
- const contextTerms=new Set((String(context).toLowerCase().match(/[\p{L}\p{N}]{5,}/gu)||[]));
- if(contextTerms.size&&words.filter(word=>contextTerms.has(word)).length<2&&context.length>160)return false;
- return true;
-}
 function openDb(){
  return new Promise((resolve,reject)=>{
   const req=indexedDB.open(DB_NAME,DB_VERSION);
@@ -402,6 +297,13 @@ function setLLMStatus(message,ready=false){
  if(status)status.textContent=message;
  if(dot)dot.classList.toggle("ready",ready);
 }
+async function loopbackPermissionState(){
+ if(!navigator.permissions?.query)return "prompt";
+ try{
+  const status=await navigator.permissions.query({name:"loopback-network"});
+  return status.state||"prompt";
+ }catch{return "prompt"}
+}
 function localLLMBase(){
  const url=new URL(state.llm.baseUrl);
  if(url.protocol!=="http:"||!["127.0.0.1","localhost"].includes(url.hostname)||url.port!=="11434")
@@ -428,7 +330,7 @@ async function refreshLocalModels(silent=false){
   }
   if(!models.length)throw new Error("Сервер работает, но локальные модели не установлены. Запусти Start-SpaceMAZ.ps1.");
   const exact=models.find(x=>x.name===state.llm.model);
-  const preferred=models.find(x=>x.name==="spacemaz:latest")||models.find(x=>x.name.startsWith("spacemaz:"))||models.find(x=>x.name.startsWith("qwen3:4b"))||models[0];
+  const preferred=models.find(x=>x.name==="spacemaz:latest")||models.find(x=>x.name.startsWith("spacemaz:"))||models.find(x=>x.name.startsWith("qwen3.5:4b"))||models.find(x=>x.name.startsWith("qwen3:4b"))||models[0];
   state.llm.model=exact?exact.name:preferred.name;
   if(select)select.value=state.llm.model;
   state.llm.connected=true;state.llm.enabled=true;
@@ -438,7 +340,10 @@ async function refreshLocalModels(silent=false){
   return models;
  }catch(error){
   state.llm.connected=false;
-  setLLMStatus(error.message||"Локальная модель не найдена",false);
+  const detail=(error?.name==="TypeError"||/failed to fetch|load failed|networkerror/i.test(error?.message||""))
+   ?"Не удалось обратиться к Ollama. Проверь, что Ollama запущен, Chrome разрешил локальный доступ сайту и OLLAMA_ORIGINS включает https://spacemaz-ai.vercel.app."
+   :(error.message||"Локальная модель не найдена");
+  setLLMStatus(detail,false);
   if(!silent)toast("Не удалось подключить локальный ИИ");
   throw error;
  }
@@ -679,13 +584,20 @@ function download(name,content,type){const url=URL.createObjectURL(new Blob([con
 async function boot(){
  state.db=await openDb();
  const savedLLM=await getOne("meta","llm");
+ const loopbackAccess=await loopbackPermissionState();
  if(savedLLM?.value){
   state.llm={...state.llm,...savedLLM.value,connected:false};
   if($("#llmModel"))$("#llmModel").value=state.llm.model;
-  if(state.llm.enabled){
-   try{await connectLocalLLM(true)}catch(error){setLLMStatus("Локальная модель сейчас недоступна. Запусти Ollama и подключись снова.",false)}
-  }else setLLMStatus("Нажми «Подключить локальный ИИ», когда Ollama будет запущен.",false);
- }else setLLMStatus("Для свободной генерации установи локальную модель и нажми «Подключить локальный ИИ».",false);
+  if(state.llm.enabled&&loopbackAccess==="granted"){
+   try{await connectLocalLLM(true)}catch(error){setLLMStatus(error.message||"Локальная модель сейчас недоступна. Запусти Ollama и подключись снова.",false)}
+  }else if(loopbackAccess==="denied"){
+   state.llm.connected=false;
+   setLLMStatus("Chrome запретил доступ к локальному Ollama. Разреши «Локальная сеть / Loopback» в настройках разрешений этого сайта.",false);
+  }else{
+   state.llm.connected=false;
+   setLLMStatus("Нажми «Подключить локальный ИИ». Chrome может попросить разрешить сайту доступ к Ollama на этом компьютере.",false);
+  }
+ }else setLLMStatus("Для свободной генерации один раз настрой локальную модель, затем нажми «Подключить локальный ИИ».",false);
  const profile=await getOne("meta","profile");
  if(profile){state.language=profile.value.language||"auto";state.mode=profile.value.mode||"study";state.theme=profile.value.theme||"dark"}
  $("#language").value=state.language;document.documentElement.classList.toggle("light",state.theme==="light");
@@ -696,7 +608,7 @@ async function boot(){
  let modelStats;
  if(savedWeights?.value&&state.model.load(savedWeights.value))modelStats={examples:savedWeights.value.examples,epochs:savedWeights.value.epochs,parameters:SPACE_MAZ_MODEL_INFO.parameters,reused:true};
  else{
-  setModelStatus("Обучаю собственную нейронную модель…");
+  setModelStatus("Обучаю локальный маршрутизатор запросов…");
   await new Promise(resolve=>setTimeout(resolve,35));
   const examples=await getAll("training");
   modelStats=state.model.train(examples);
@@ -704,8 +616,8 @@ async function boot(){
  }
  state.modelReady=true;
  const count=await countStore("knowledge");state.importedCount=count;
- setModelStatus("SpaceMAZ Neural Core · "+modelStats.examples+" обучающих примеров · "+modelStats.parameters.toLocaleString()+" параметров");
- $("#statusText").textContent=t("ready");
+ if(!state.llm.enabled)setModelStatus("Локальные инструменты · "+modelStats.parameters.toLocaleString()+" параметров");
+ $("#statusText").textContent=state.llm.connected?"SpaceMAZ · локальная LLM подключена":"Генеративная модель не подключена";
  $("#language").value=state.language;
  $("#profileName").textContent=(await getOne("meta","name"))?.value||"Пользователь";
  $("#avatar").textContent=$("#profileName").textContent.slice(0,1).toUpperCase();
