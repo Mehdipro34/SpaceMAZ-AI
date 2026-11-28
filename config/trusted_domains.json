@@ -1,0 +1,24 @@
+{
+  "high": [
+    "who.int",
+    "un.org",
+    "reuters.com",
+    "apnews.com",
+    "bbc.com",
+    "nature.com",
+    "science.org",
+    "britannica.com",
+    "gov.az",
+    "president.az",
+    "e-qanun.az",
+    "stat.gov.az"
+  ],
+  "medium": [
+    "wikipedia.org",
+    "ourworldindata.org",
+    "worldbank.org",
+    "imf.org",
+    "oecd.org",
+    "ec.europa.eu"
+  ]
+}
