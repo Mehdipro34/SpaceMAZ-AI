@@ -195,7 +195,7 @@ function summarizeExtractive(text,limit=4){
 }
 function safeText(text,max=15000){return String(text||"").replace(/\u0000/g,"").slice(0,max);}
 export function getLanguage(model,text,preferred="auto"){return model.detectLanguage(text,preferred);}
-export function createAnswer({model,query,records=[],memories=[],attachment="",mode="study",preferredLanguage="auto"}){
+export function createAnswer({model,query,records=[],memories=[],attachment="",mode="study",preferredLanguage="auto",context=""}){
  const classification=model.classify(query,preferredLanguage);
  const lang=classification.language in WORDS?classification.language:"en";
  const w=WORDS[lang];
@@ -211,15 +211,24 @@ export function createAnswer({model,query,records=[],memories=[],attachment="",m
   return {intent,language:lang,confidence:.95,text:lang==="ru"?(list?"В локальной памяти сохранено:\n"+list:"Пока в памяти нет записей."):(list||w.memory),knowledge:[]};
  }
  if(intent==="math"){
-  const candidates=(q.match(/[0-9.,()+\\-*/%^\\s]+/g)||[]).map(x=>x.trim()).filter(x=>/[+\\-*/%^]/.test(x)&&/\\d/.test(x));
-  const expression=candidates.sort((a,b)=>b.length-a.length)[0]||q.replace(/^(\\/math|\\/calc|посчитай|вычисли|calculate|calcula|hesabla)\\s*/i,"");
+  const expression=q.toLowerCase()
+   .replace(/\b(multiplied by|multiply by|times|multiply|помножить на|умножить на|умножить|плюс|минус|разделить на|делить на|плюс|üstəgəl|vur|böl|topla|çıx)\b/giu,match=>{
+    const word=match.toLowerCase();
+    if(/multiplied|multiply|times|помножить|умножить|vur/.test(word))return "*";
+    if(/divided|divide|разделить|делить|böl/.test(word))return "/";
+    if(/minus|минус|çıx/.test(word))return "-";
+    return "+";
+   })
+   .replace(/[^0-9.,()+\-*/%^]/g," ")
+   .replace(/\s+/g," ").trim();
   const result=model.calculate(expression);
-  return {intent,language:lang,confidence:result===null?.45:.99,text:result===null?w.mathError:w.math+result+"\n\n"+expression+" = "+result,knowledge:[]};
+  return {intent,language:lang,confidence:result===null?.35:.99,text:result===null?w.mathError:w.math+result+"\n\n"+expression+" = "+result,knowledge:[]};
  }
  if(intent==="summarize"&&attachment){
   return {intent,language:lang,confidence:.78,text:summarizeExtractive(safeText(attachment),5),knowledge:[]};
  }
- const knowledge=model.retrieve(q,records,5);
+ const retrievalQuery=[context,q].filter(Boolean).join(" ");
+ const knowledge=model.retrieve(retrievalQuery,records,5);
  if(knowledge.length){
   const best=knowledge[0];
   const text=(lang==="ru"?"Нашёл подходящий материал в локальной базе знаний:\n\n":"I found related material in the local knowledge base:\n\n")
@@ -240,3 +249,40 @@ export function createAnswer({model,query,records=[],memories=[],attachment="",m
  return {intent,language:lang,confidence:classification.confidence,text:w.notFound,knowledge:[]};
 }
 export { SPACE_MAZ_LANGUAGE_CODES };
+
+
+export function synthesizeWebSources(query,sources=[],language="ru",limit=7){
+ const STOP_WORDS=new Set(["что","это","как","для","или","при","когда","почему","where","what","with","from","that","this","have","will","about","then","they","their","which","when","were","been","also","more","than"]);
+ const terms=(String(query||"").toLowerCase().match(/[\p{L}\p{N}]{3,}/gu)||[]).filter(x=>!STOP_WORDS.has(x));
+ const candidates=[];
+ for(const source of sources){
+  const text=String(source.content||source.snippet||"");
+  const sentences=text.replace(/\s+/g," ").split(/(?<=[.!?。！？])\s+/u).map(x=>x.trim()).filter(x=>x.length>35&&x.length<700);
+  for(const sentence of sentences){
+   const lower=sentence.toLowerCase();
+   const matched=terms.filter(term=>lower.includes(term));
+   const coverage=terms.length?matched.length/Math.min(terms.length,8):0;
+   const score=(matched.length*2)+(matched.length?coverage:0)+(sentence.length>75&&sentence.length<320?.4:0);
+   if(score>0)candidates.push({sentence,score,source});
+  }
+ }
+ candidates.sort((a,b)=>b.score-a.score);
+ const selected=[];
+ const seen=new Set();
+ for(const candidate of candidates){
+  const key=candidate.sentence.toLowerCase().slice(0,100);
+  if(seen.has(key))continue;
+  seen.add(key);selected.push(candidate);
+  if(selected.length>=limit)break;
+ }
+ if(!selected.length){
+  const first=sources.filter(x=>x.snippet).slice(0,3);
+  if(language==="ru")return "Поиск нашёл страницы, но не удалось извлечь достаточно содержательных предложений для надёжного ответа. Ниже доступны фрагменты и ссылки на источники.";
+  return "The search found pages, but not enough usable text could be extracted for a grounded synthesis. Open the source links below.";
+ }
+ const intro=language==="ru"
+  ?"Я просмотрел доступные фрагменты найденных страниц. Ниже — предложения, наиболее связанные с вопросом. Это извлечение из источников, а не независимая проверка фактов:"
+  :"I reviewed the available text from the retrieved pages. These are the sentences most relevant to your question; this is source extraction, not independent fact verification:";
+ return intro+"\n\n"+selected.map((item,i)=>"["+ (sources.indexOf(item.source)+1)+"] "+item.sentence).join("\n\n")
+  +"\n\n"+(language==="ru"?"Проверь даты, контекст и методы в самих публикациях; рейтинг домена не гарантирует точность каждой страницы.":"Check dates, context, and methods in the original publications; a domain label does not guarantee every page is accurate.");
+}
