@@ -678,6 +678,14 @@ async function exportMemory(){
 function download(name,content,type){const url=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 async function boot(){
  state.db=await openDb();
+ const savedLLM=await getOne("meta","llm");
+ if(savedLLM?.value){
+  state.llm={...state.llm,...savedLLM.value,connected:false};
+  if($("#llmModel"))$("#llmModel").value=state.llm.model;
+  if(state.llm.enabled){
+   try{await connectLocalLLM(true)}catch(error){setLLMStatus("Локальная модель сейчас недоступна. Запусти Ollama и подключись снова.",false)}
+  }else setLLMStatus("Нажми «Подключить локальный ИИ», когда Ollama будет запущен.",false);
+ }else setLLMStatus("Для свободной генерации установи локальную модель и нажми «Подключить локальный ИИ».",false);
  const profile=await getOne("meta","profile");
  if(profile){state.language=profile.value.language||"auto";state.mode=profile.value.mode||"study";state.theme=profile.value.theme||"dark"}
  $("#language").value=state.language;document.documentElement.classList.toggle("light",state.theme==="light");
@@ -710,6 +718,9 @@ async function boot(){
  $("#trainingCount").textContent=modelStats.examples.toLocaleString();
 }
 function setupEvents(){
+ $("#connectLLM").onclick=async()=>{try{await connectLocalLLM(false)}catch(error){console.warn(error)}};
+ $("#refreshLLM").onclick=async()=>{try{await connectLocalLLM(false)}catch(error){console.warn(error)}};
+ $("#llmModel").onchange=async()=>{state.llm.model=$("#llmModel").value;await putOne("meta",{key:"llm",value:{baseUrl:state.llm.baseUrl,model:state.llm.model,enabled:state.llm.enabled}});toast("Выбрана модель "+state.llm.model)};
  $("#send").onclick=()=>ask($("#prompt").value);
  $("#prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();ask($("#prompt").value)}});
  $("#prompt").addEventListener("input",e=>{e.target.style.height="auto";e.target.style.height=Math.min(140,e.target.scrollHeight)+"px"});
