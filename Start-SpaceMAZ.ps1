@@ -2,14 +2,28 @@ $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 
 $ModelName = "spacemaz:latest"
-$BaseModel = "qwen3:4b"
-$Origins = "https://spacemaz-ai.vercel.app,https://spacemaz-ai-mehdipro34.vercel.app,http://localhost:5173,http://127.0.0.1:5173"
+$BaseModel = "qwen3.5:4b"
+$Origins = "https://spacemaz-ai.vercel.app,https://spacemaz-ai-git-main-mehdipro34.vercel.app,http://localhost:5173,http://127.0.0.1:5173"
 $ModelHome = Join-Path $env:USERPROFILE ".spacemaz"
 $ModelFile = Join-Path $ModelHome "Modelfile"
 
 Write-Host ""
 Write-Host "  SPACE MAZ  |  LOCAL AI SETUP" -ForegroundColor Cyan
 Write-Host "  Модель будет работать на этом компьютере." -ForegroundColor Gray
+Write-Host ""
+Write-Host "Выбери размер локальной языковой модели:" -ForegroundColor Cyan
+Write-Host "  1 — Qwen3.5 4B · сильнее · около 3,3–4,0 ГБ"
+Write-Host "  2 — Qwen3.5 2B · легче · около 2,7–3,1 ГБ"
+Write-Host "  3 — Qwen3.5 0.8B · самая лёгкая · около 1,2–1,3 ГБ"
+$Choice = Read-Host "Вариант (по умолчанию 1)"
+if ([string]::IsNullOrWhiteSpace($Choice)) { $Choice = "1" }
+switch ($Choice) {
+    "1" { $BaseModel = "qwen3.5:4b" }
+    "2" { $BaseModel = "qwen3.5:2b" }
+    "3" { $BaseModel = "qwen3.5:0.8b" }
+    default { throw "Выбери 1, 2 или 3." }
+}
+Write-Host "Выбрана модель: $BaseModel" -ForegroundColor Green
 Write-Host ""
 
 $OllamaCommand = Get-Command ollama -ErrorAction SilentlyContinue
@@ -22,7 +36,7 @@ if (-not $OllamaCommand) {
 New-Item -ItemType Directory -Force -Path $ModelHome | Out-Null
 
 $ModelDefinition = @'
-FROM qwen3:4b
+FROM __SPACE_MAZ_BASE_MODEL__
 
 PARAMETER temperature 0.65
 PARAMETER top_p 0.85
@@ -43,6 +57,7 @@ SYSTEM """
 Старайся давать полезный полный ответ без излишней воды. Для учебных вопросов сначала объясняй простыми словами, затем показывай пример и в конце предлагай короткую проверку понимания. Для кода предоставляй запускаемые решения и отмечай важные ограничения. Для планов используй конкретные шаги, сроки и критерии результата.
 """
 '@
+$ModelDefinition = $ModelDefinition.Replace("__SPACE_MAZ_BASE_MODEL__", $BaseModel)
 [System.IO.File]::WriteAllText($ModelFile, $ModelDefinition, (New-Object System.Text.UTF8Encoding($false)))
 
 # Ollama needs the exact website origin in its browser CORS allow-list.
@@ -69,7 +84,7 @@ if (-not $ServerReady) {
     throw "Ollama не запустился. Перезагрузи Windows или открой Ollama и повтори запуск."
 }
 
-Write-Host "Скачиваю базовые веса Qwen3 (один раз, около 2.5 GB)..." -ForegroundColor Cyan
+Write-Host "Скачиваю веса $BaseModel один раз. Точный объём зависит от выбранного варианта..." -ForegroundColor Cyan
 & $OllamaCommand.Source pull $BaseModel
 if ($LASTEXITCODE -ne 0) { throw "Не удалось загрузить $BaseModel." }
 
@@ -79,7 +94,7 @@ if ($LASTEXITCODE -ne 0) { throw "Не удалось создать локал�
 
 Write-Host ""
 Write-Host "ГОТОВО: локальная модель SpaceMAZ создана." -ForegroundColor Green
-Write-Host "Модель: $ModelName  |  База: $BaseModel"
+Write-Host "Модель SpaceMAZ: $ModelName  |  базовые веса: $BaseModel"
 Write-Host "Порт: http://127.0.0.1:11434"
 Write-Host "Теперь открой https://spacemaz-ai.vercel.app и нажми «Подключить локальный ИИ»."
 Write-Host "После первоначальной загрузки ответы генерируются на этом компьютере без облачного API."
