@@ -1,4 +1,4 @@
-FROM qwen3:4b
+FROM qwen3.5:4b
 
 PARAMETER temperature 0.65
 PARAMETER top_p 0.85
