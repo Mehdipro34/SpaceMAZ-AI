@@ -251,6 +251,24 @@ export function createAnswer({model,query,records=[],memories=[],attachment="",m
 export { SPACE_MAZ_LANGUAGE_CODES };
 
 
+const SYNTHESIS_LABELS={
+ ru:["Я просмотрел доступные фрагменты найденных страниц. Ниже — предложения, связанные с вопросом. Это извлечение из источников, а не независимая проверка:","Проверь даты, контекст и методы в оригинальных публикациях; рейтинг домена не гарантирует точность каждой страницы.","Не удалось извлечь достаточно текста для надёжного ответа. Открой источники ниже."],
+ az:["Tapılmış səhifələrin mətnini nəzərdən keçirdim. Aşağıdakı cümlələr sualla əlaqəlidir. Bu, mənbələrdən çıxarışdır, müstəqil fakt yoxlaması deyil:","Tarixləri və konteksti orijinal məqalələrdə yoxla; domen reytinqi hər səhifənin düzgünlüyünə zəmanət vermir.","Etibarlı cavab üçün kifayət qədər mətn çıxarmaq mümkün olmadı. Mənbələri aç."],
+ en:["I reviewed the available text from the retrieved pages. These sentences are relevant to your question; this is source extraction, not independent fact verification:","Check dates, context, and methods in the original publications; a domain label does not guarantee every page is accurate.","The search found pages, but not enough usable text could be extracted for a grounded answer. Open the sources below."],
+ tr:["Bulunan sayfaların erişilebilir metnini inceledim. Aşağıdaki cümleler sorunuzla ilişkilidir; bu, bağımsız doğrulama değil, kaynaklardan çıkarımdır:","Tarihleri ve bağlamı özgün yayınlarda kontrol edin; alan adı etiketi doğruluğu garanti etmez.","Güvenilir yanıt için yeterli metin çıkarılamadı. Kaynakları açın."],
+ de:["Ich habe den verfügbaren Text der gefundenen Seiten geprüft. Die folgenden Sätze passen zu deiner Frage; dies ist eine Quellenauswertung, keine unabhängige Faktenprüfung:","Prüfe Datum und Kontext in den Originalveröffentlichungen; eine Domainbewertung garantiert nicht die Richtigkeit jeder Seite.","Es ließ sich nicht genügend Text für eine fundierte Antwort extrahieren. Öffne die Quellen."],
+ fr:["J’ai examiné le texte accessible des pages trouvées. Les phrases ci-dessous sont liées à votre question ; il s’agit d’une extraction, pas d’une vérification indépendante :","Vérifiez les dates et le contexte dans les publications originales ; la réputation du domaine ne garantit pas chaque page.","Pas assez de texte exploitable pour une réponse étayée. Consultez les sources."],
+ es:["He revisado el texto disponible de las páginas encontradas. Estas frases se relacionan con tu pregunta; es una extracción de fuentes, no una verificación independiente:","Comprueba fechas y contexto en las publicaciones originales; la reputación del dominio no garantiza cada página.","No se pudo extraer suficiente texto para una respuesta fundamentada. Abre las fuentes."],
+ pt:["Analisei o texto disponível das páginas encontradas. Estas frases estão relacionadas com a pergunta; é uma extração das fontes, não uma verificação independente:","Confira datas e contexto nas publicações originais; a reputação do domínio não garante cada página.","Não foi possível extrair texto suficiente para uma resposta fundamentada. Abra as fontes."],
+ it:["Ho esaminato il testo disponibile delle pagine trovate. Le frasi seguenti sono pertinenti alla domanda; è un'estrazione dalle fonti, non una verifica indipendente:","Controlla date e contesto nelle pubblicazioni originali; la reputazione del dominio non garantisce ogni pagina.","Non è stato possibile estrarre testo sufficiente per una risposta fondata. Apri le fonti."],
+ ar:["راجعت النص المتاح في الصفحات التي عثرنا عليها. الجمل التالية مرتبطة بسؤالك؛ وهذا استخراج من المصادر وليس تحققاً مستقلاً من الحقائق:","تحقق من التواريخ والسياق في المنشورات الأصلية؛ تصنيف النطاق لا يضمن دقة كل صفحة.","لم يتوفر نص كافٍ لإجابة موثوقة. افتح المصادر أدناه."],
+ hi:["मैंने मिले पृष्ठों के उपलब्ध पाठ की समीक्षा की है। नीचे दिए गए वाक्य प्रश्न से संबंधित हैं; यह स्रोतों से निकाला गया पाठ है, स्वतंत्र तथ्य-जाँच नहीं:","मूल प्रकाशनों में तारीख और संदर्भ जाँचें; डोमेन की प्रतिष्ठा सटीकता की गारंटी नहीं देती।","विश्वसनीय उत्तर के लिए पर्याप्त पाठ नहीं निकाला जा सका। स्रोत खोलें।"],
+ zh:["我查看了检索页面中可获取的文本。以下句子与问题相关；这是从来源中提取的信息，并非独立事实核查：","请在原始出版物中核对日期和背景；域名评级不能保证每个页面都准确。","未能提取足够内容来形成有依据的回答。请打开下方来源。"],
+ ja:["検索したページの本文を確認しました。以下は質問に関連する文です。これは情報源からの抽出であり、独立した事実確認ではありません：","元の資料で日付や背景を確認してください。ドメイン評価は正確性を保証しません。","根拠ある回答に十分な本文を取得できませんでした。情報源を開いてください。"],
+ ko:["검색된 페이지의 텍스트를 검토했습니다. 아래 문장은 질문과 관련이 있습니다. 이는 출처에서 추출한 내용이며 독립적인 사실 검증은 아닙니다:","원문에서 날짜와 맥락을 확인하세요. 도메인 평가는 정확성을 보장하지 않습니다.","근거 있는 답변을 위해 충분한 텍스트를 추출하지 못했습니다. 출처를 확인하세요."],
+ id:["Saya meninjau teks yang tersedia dari halaman yang ditemukan. Kalimat berikut relevan dengan pertanyaan; ini ekstraksi sumber, bukan verifikasi fakta independen:","Periksa tanggal dan konteks pada publikasi asli; reputasi domain tidak menjamin setiap halaman akurat.","Tidak cukup teks yang dapat diekstrak untuk jawaban yang kuat. Buka sumber di bawah."]
+};
+
 export function synthesizeWebSources(query,sources=[],language="ru",limit=7){
  const STOP_WORDS=new Set(["что","это","как","для","или","при","когда","почему","where","what","with","from","that","this","have","will","about","then","they","their","which","when","were","been","also","more","than"]);
  const terms=(String(query||"").toLowerCase().match(/[\p{L}\p{N}]{3,}/gu)||[]).filter(x=>!STOP_WORDS.has(x));
@@ -262,27 +280,19 @@ export function synthesizeWebSources(query,sources=[],language="ru",limit=7){
    const lower=sentence.toLowerCase();
    const matched=terms.filter(term=>lower.includes(term));
    const coverage=terms.length?matched.length/Math.min(terms.length,8):0;
-   const score=(matched.length*2)+(matched.length?coverage:0)+(sentence.length>75&&sentence.length<320?.4:0);
+   const score=matched.length*2+(matched.length?coverage:0)+(sentence.length>75&&sentence.length<320?.4:0);
    if(score>0)candidates.push({sentence,score,source});
   }
  }
  candidates.sort((a,b)=>b.score-a.score);
- const selected=[];
- const seen=new Set();
+ const selected=[],seen=new Set();
  for(const candidate of candidates){
   const key=candidate.sentence.toLowerCase().slice(0,100);
   if(seen.has(key))continue;
   seen.add(key);selected.push(candidate);
   if(selected.length>=limit)break;
  }
- if(!selected.length){
-  const first=sources.filter(x=>x.snippet).slice(0,3);
-  if(language==="ru")return "Поиск нашёл страницы, но не удалось извлечь достаточно содержательных предложений для надёжного ответа. Ниже доступны фрагменты и ссылки на источники.";
-  return "The search found pages, but not enough usable text could be extracted for a grounded synthesis. Open the source links below.";
- }
- const intro=language==="ru"
-  ?"Я просмотрел доступные фрагменты найденных страниц. Ниже — предложения, наиболее связанные с вопросом. Это извлечение из источников, а не независимая проверка фактов:"
-  :"I reviewed the available text from the retrieved pages. These are the sentences most relevant to your question; this is source extraction, not independent fact verification:";
- return intro+"\n\n"+selected.map((item,i)=>"["+ (sources.indexOf(item.source)+1)+"] "+item.sentence).join("\n\n")
-  +"\n\n"+(language==="ru"?"Проверь даты, контекст и методы в самих публикациях; рейтинг домена не гарантирует точность каждой страницы.":"Check dates, context, and methods in the original publications; a domain label does not guarantee every page is accurate.");
+ const copy=SYNTHESIS_LABELS[language]||SYNTHESIS_LABELS.en;
+ if(!selected.length)return copy[2];
+ return copy[0]+"\n\n"+selected.map(item=>"["+(sources.indexOf(item.source)+1)+"] "+item.sentence).join("\n\n")+"\n\n"+copy[1];
 }
