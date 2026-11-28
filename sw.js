@@ -1,5 +1,5 @@
 // Cache the application shell and small local knowledge index for offline reopening.
-const CACHE_NAME = "spacemaz-shell-v2";
+const CACHE_NAME = "spacemaz-shell-v3";
 const CORE_FILES = [
   "/",
   "/index.html",
