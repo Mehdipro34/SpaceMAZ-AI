@@ -59,6 +59,7 @@ if(state.theme==='light')document.body.classList.add('light');name(state.name);m
 .ai-tools{display:flex;gap:7px;flex-wrap:wrap;padding:0 12px 10px}
 .ai-tools button{border:1px solid var(--line);background:#ffffff0a;color:var(--dim);border-radius:10px;padding:8px 10px;font-size:11px}
 .ai-tools button:hover{border-color:var(--cyan);color:var(--cyan)}
+.ai-tools select{border:1px solid var(--line);background:#10142a;color:var(--text);border-radius:10px;padding:8px;font-size:11px;max-width:155px}
 .ai-tools .launch{background:var(--grad);color:#07101b;font-weight:800;border:0}
 #aiStatus{font-size:10px;color:var(--faint);padding:5px 12px}
 #aiStatus.ready{color:#b6ff5c}#aiStatus.loading{color:#ffd36a}
@@ -91,7 +92,7 @@ let convo=[];
 try{convo=JSON.parse(localStorage.getItem(historyKey)||'[]');if(!Array.isArray(convo))convo=[]}catch{convo=[]}
 const status=document.createElement('div');status.id='aiStatus';status.textContent='ИИ не запущен · ответы демо-режима';$('.composer').prepend(status);
 const progress=document.createElement('div');progress.id='aiProgress';progress.innerHTML='<i></i>';$('.composer').insertBefore(progress,$('.inputrow'));
-const tools=document.createElement('div');tools.className='ai-tools';tools.innerHTML='<button class="launch" id="startLocalAI">✦ Запустить локальный ИИ</button><button id="voiceIn">🎙 Голос</button><button id="voiceOut">🔊 Озвучить ответ</button><button id="webSearch">🌐 Поиск в интернете</button><button id="openTools">🧩 Инструменты</button><button id="attachFile">📎 Файл</button><button id="downloadChat">⇩ Экспорт чата</button><input id="localFile" type="file" hidden accept=".txt,.md,.csv,.json,.html,.xml,.js,.ts,.py,.java,.css,.log">';
+const tools=document.createElement('div');tools.className='ai-tools';tools.innerHTML='<select id="modelChoice" aria-label="Модель ИИ"><option value="Qwen2.5-0.5B-Instruct-q4f16_1-MLC">Лёгкая · 0.5B</option><option value="Qwen2.5-1.5B-Instruct-q4f16_1-MLC" selected>Баланс · 1.5B</option><option value="Qwen2.5-3B-Instruct-q4f16_1-MLC">Сильнее · 3B</option></select><button class="launch" id="startLocalAI">✦ Запустить локальный ИИ</button><button id="voiceIn">🎙 Голос</button><button id="voiceOut">🔊 Озвучить ответ</button><button id="webSearch">🌐 Поиск в интернете</button><button id="openTools">🧩 Инструменты</button><button id="attachFile">📎 Файл</button><button id="downloadChat">⇩ Экспорт чата</button><input id="localFile" type="file" hidden accept=".txt,.md,.csv,.json,.html,.xml,.js,.ts,.py,.java,.css,.log">';
 $('.composer').insertBefore(tools,$('.inputrow'));
 const docChip=document.createElement('div');docChip.id='docChip';docChip.innerHTML='<span></span><button>Убрать</button>';$('.composer').insertBefore(docChip,tools);
 function setStatus(s,kind=''){status.textContent=s;status.className=kind}
@@ -103,10 +104,10 @@ function systemPrompt(){let memory=[];try{memory=JSON.parse(localStorage.getItem
 async function startAI(){
  if(busy)return;
  if(!navigator.gpu){setStatus('WebGPU не поддерживается этим браузером или устройством. Демо-режим доступен.');alert('Для локального ИИ нужен современный браузер с поддержкой WebGPU (например, актуальный Chrome или Edge) и достаточно свободной памяти.');return}
- const btn=$('#startLocalAI');btn.disabled=true;btn.textContent='Загрузка…';setStatus('Подключаю локальную модель. При первом запуске загрузится файл модели.','loading');progress.style.display='block';setProgress(2);
+ const btn=$('#startLocalAI');btn.disabled=true;btn.textContent='Загрузка…';setStatus('Загружаю модель '+$('#modelChoice').selectedOptions[0].text+'. Первый запуск может занять время.','loading');progress.style.display='block';setProgress(2);
  try{
   const mod=await import('https://esm.run/@mlc-ai/web-llm');
-  const model='Qwen2.5-0.5B-Instruct-q4f16_1-MLC';
+  const model=$('#modelChoice').value;
   engine=await mod.CreateMLCEngine(model,{initProgressCallback:p=>{setStatus(p.text||'Загрузка модели…','loading');setProgress(Math.round((p.progress||0)*100))}});
   modelReady=true;setStatus('Локальный ИИ готов · работает на этом устройстве','ready');btn.textContent='✓ ИИ запущен';btn.disabled=false;notify('SpaceMAZ AI готов к диалогу');
  }catch(e){console.error(e);setStatus('Не удалось запустить модель. Проверь WebGPU, память и подключение к интернету.');btn.disabled=false;btn.textContent='Повторить запуск';alert('Не удалось загрузить локальную модель. Возможные причины: браузер не поддерживает нужные функции, недостаточно памяти или загрузка модели заблокирована.');}
